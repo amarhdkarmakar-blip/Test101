@@ -331,6 +331,17 @@ document.addEventListener('click', e=>{
   if(!e.target.closest('#searchBox')) { ++searchRequest; clearTimeout(searchTimer); $('#searchDropdown').style.display='none'; }
 });
 
+/* Jump the catalogue to a title from elsewhere (e.g. the quote widget). */
+function searchFor(title){
+  state.searchQuery = title;
+  $('#searchInput').value = title;
+  $('#searchClear').style.display = 'block';
+  $('#searchDropdown').style.display = 'none';
+  loadBrowse(true);
+  document.getElementById('browse').scrollIntoView({behavior:'smooth'});
+  showToast('🔎 Showing results for “'+title+'”','info');
+}
+
 /* ---------- Detail ---------- */
 async function openDetail(id, autoplay=false){
   const modal = $('#detailModal');
@@ -407,6 +418,9 @@ async function openDetail(id, autoplay=false){
   if(requestId !== detailRequest){ return; }
   let related = recJ?.data?.map(r=>r.entry) || FALLBACK.filter(x=>x.mal_id!==id).slice(0,8);
   $('#relatedRow').innerHTML = related.map(r=>cardHTML({mal_id:r.mal_id, title:r.title, images:{jpg:{large_image_url:r.images?.jpg?.image_url||''}}, score:r.score||'', type:'', year:'', genres:[]})).join('');
+
+  // Memorable quotes for this title (Animechan) — best effort, non-blocking
+  if (typeof loadDetailQuotes === 'function') loadDetailQuotes(a);
 
   if(autoplay) setTimeout(()=>openPlayer(a,1), 900);
 }
