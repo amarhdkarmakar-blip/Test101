@@ -16,5 +16,10 @@ Open http://localhost:8000. No build step is required. A service worker caches t
 
 - `index.html` — app shell
 - `css/style.css` — styles and responsive layout
+- `js/api.js` — live Jikan v4 API client (throttling, retries, caching, status)
 - `js/app.js` — catalogue, search, preview and saved-list logic
 - `manifest.json` and `sw.js` — PWA configuration
+
+## Live API
+
+Data comes live from the [Jikan v4](https://docs.api.jikan.moe/) API (MyAnimeList's unofficial REST wrapper — no key needed). `js/api.js` handles Jikan's limits of **3 requests/second and 60 requests/minute** with a token bucket, retries with backoff on HTTP 429/5xx/network errors, and a short in-memory cache. The header shows the current API state (**Live**, **Throttled**, or **Offline**); when the API is unreachable the app falls back to the built-in offline catalogue so the UI still works.

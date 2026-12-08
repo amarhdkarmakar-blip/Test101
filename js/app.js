@@ -1,5 +1,5 @@
 /* AniWave — Anime Streaming App */
-const API = 'https://api.jikan.moe/v4';
+/* Live Jikan v4 API client lives in js/api.js (apiFetch, apiGetCached). */
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 
@@ -31,8 +31,7 @@ let state = {
   current: null, currentEps: [], currentEp: 1,
   myList: readStorage('aniwave_mylist'),
   continueWatching: readStorage('aniwave_continue'),
-  playing: false, progress: 0, progressTimer: null, duration: 1440,
-  cache: {}
+  playing: false, progress: 0, progressTimer: null, duration: 1440
 };
 
 /* ---------- Helpers ---------- */
@@ -44,20 +43,28 @@ function saveContinue(){ localStorage.setItem('aniwave_continue', JSON.stringify
 function updateListBadge(){ $('#myListCount').textContent = state.myList.length; }
 function inList(id){ return state.myList.some(x=>x.mal_id===id); }
 
-async function apiFetch(path, useCache=true){
-  if(useCache && state.cache[path]) return state.cache[path];
-  try{
-    const r = await fetch(API+path, {headers:{'Accept':'application/json'}});
-    if(!r.ok) throw new Error('API '+r.status);
-    const j = await r.json();
-    if(useCache) state.cache[path]=j;
-    return j;
-  }catch(e){
-    console.warn('API fallback for', path, e.message);
-    return null;
-  }
-}
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* ---------- Live API status indicator ---------- */
+const API_STATUS_META = {
+  'live':         { label: 'Live',   cls: 'is-live' },
+  'rate-limited': { label: 'Throttled', cls: 'is-throttled' },
+  'offline':      { label: 'Offline', cls: 'is-offline' }
+};
+function renderApiStatus(status){
+  const el = $('#apiStatus');
+  if(!el) return;
+  const meta = API_STATUS_META[status] || API_STATUS_META['live'];
+  el.className = 'api-status ' + meta.cls;
+  el.innerHTML = `<i class="api-dot"></i>${meta.label}`;
+  el.title = status === 'live'
+    ? 'Connected to the live Jikan / MyAnimeList API'
+    : status === 'rate-limited'
+      ? 'Jikan rate limit reached — requests are being throttled'
+      : 'Live API unreachable — showing the offline catalogue';
+}
+window.addEventListener('apistatus', e => renderApiStatus(e.detail));
+renderApiStatus('live');
 
 /* ---------- Load pacing (relaxed / much slower) ---------- */
 const PACE = {
@@ -226,7 +233,7 @@ async function loadAll(){
   const now = new Date();
   const seasons = ['Winter','Spring','Summer','Fall'];
   $('#seasonLabel').textContent = seasons[Math.floor(now.getMonth()/3)%4] + ' ' + now.getFullYear();
-  $('#statAnime').textContent = fmtNum(28000);
+  $('#statAnime').textContent = fmtNum(top?.pagination?.items?.total || 28000);
 
   await loadBrowse(true);
   renderContinue();
@@ -334,7 +341,7 @@ async function openDetail(id, autoplay=false){
   $('#episodesList').innerHTML = '<div class="skeleton" style="height:44px"></div>'.repeat(4);
 
   const requestId = ++detailRequest;
-  let a = state.cache['/anime/'+id]?.data;
+  let a = apiGetCached('/anime/'+id)?.data;
   if(!a){
     const j = await paced(apiFetch('/anime/'+id));
     if(requestId !== detailRequest){ return; }   // user opened another title meanwhile

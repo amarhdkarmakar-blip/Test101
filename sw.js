@@ -1,5 +1,5 @@
-const CACHE = 'aniwave-v5';
-const ASSETS = ['./', './index.html', './css/style.css', './js/app.js', './manifest.json'];
+const CACHE = 'aniwave-v6';
+const ASSETS = ['./', './index.html', './css/style.css', './js/api.js', './js/app.js', './manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -8,9 +8,10 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // Network-first for API, cache-first for app shell
+  // API responses are never cached by the SW: the app fetches them live
+  // (js/api.js handles in-memory caching + throttling + offline fallback).
   if (e.request.url.includes('api.jikan.moe')) {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    e.respondWith(fetch(e.request));
     return;
   }
   e.respondWith(caches.match(e.request).then(cached => cached || fetch(e.request).then(res => {
