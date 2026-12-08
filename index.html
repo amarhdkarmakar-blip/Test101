@@ -200,7 +200,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <div class="logo"><span class="logo-mark">A</span><span class="logo-text">Ani<em>Wave</em></span></div>
-      <p>Discover anime, explore episode information and keep track of your favorites. The player streams each title's official trailer; episode previews are simulated when no trailer is available.</p>
+      <p>Discover anime, explore episode information and keep track of your favorites. The player plays each title's official YouTube trailer; full episodes are linked to the official streaming services that licence them — AniWave itself hosts no episode video.</p>
 
     </div>
     <div class="footer-links">
@@ -250,7 +250,10 @@
         <h3>Synopsis</h3>
         <p id="modalSynopsis"></p>
         <div class="modal-info-grid" id="modalInfoGrid"></div>
-        <h3 style="margin-top:28px">Episodes <span id="epCount" class="ep-count"></span></h3>
+        <h3 style="margin-top:28px">Where to watch <span class="ep-count">episodes</span></h3>
+        <p class="watch-note">AniWave plays trailers only — it does not host or stream episodes. Full episodes are available on the official services below.</p>
+        <div class="watch-links" id="watchLinks"></div>
+        <h3 style="margin-top:28px">Episode list <span id="epCount" class="ep-count"></span></h3>
         <div class="episodes" id="episodesList"></div>
         <h3 style="margin-top:28px">More Like This</h3>
         <div class="row-scroll small" id="relatedRow"></div>
@@ -273,13 +276,13 @@
       <h3 id="playerTitle"></h3>
       <span id="playerEpLabel"></span>
     </div>
-    <span class="player-quality" id="playerQuality">Preview only</span>
+    <span class="player-quality" id="playerQuality">Trailer</span>
   </div>
   <div class="player-stage" id="playerStage">
     <img id="playerBackdrop" src="" alt="">
     <div class="player-center" id="playerCenter">
       <button class="big-play" id="bigPlayBtn" onclick="togglePlay()">▶</button>
-      <p id="playerHint">Preview only — no episode video available</p>
+      <p id="playerHint">Trailer only — episodes are not streamed here</p>
     </div>
     <div class="player-controls" id="playerControls">
       <div class="progress-wrap" onclick="seek(event)">
@@ -298,7 +301,7 @@
   </div>
   <div class="player-bottom">
     <div class="player-eps-head">
-      <h4>Episodes</h4>
+      <h4>Episodes <small class="ep-hint">(list only — no episode video)</small></h4>
       <div>
         <button class="btn-small" onclick="prevEp()">‹ Prev</button>
         <button class="btn-small" onclick="nextEp()">Next ›</button>

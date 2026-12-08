@@ -379,12 +379,14 @@ async function openDetail(id, autoplay=false){
   $('#modalListBtn').textContent = inL ? '✓ In My List' : '＋ My List';
   $('#modalListBtn').classList.toggle('in-list', inL);
   $('#modalListBtn').onclick = ()=>{ toggleMyList(a); $('#modalListBtn').textContent = inList(a.mal_id)?'✓ In My List':'＋ My List'; };
+  $('#modalPlayBtn').textContent = a.trailer?.youtube_id ? '▶ Play trailer' : '▶ Preview';
   $('#modalPlayBtn').onclick = ()=> openPlayer(a, 1);
   $('#modalTrailerBtn').onclick = ()=>{
     const yt = a.trailer?.youtube_id;
     if(yt) window.open('https://www.youtube.com/watch?v='+yt,'_blank');
     else showToast('🎬 No trailer available for this title','info');
   };
+  renderWatchLinks(a);
 
   // Episodes
   await sleep(100);
@@ -411,6 +413,45 @@ async function openDetail(id, autoplay=false){
   if(autoplay) setTimeout(()=>openPlayer(a,1), 900);
 }
 function closeDetail(){ detailRequest++; $('#detailModal').style.display='none'; document.body.style.overflow=''; }
+
+/* ---------- Where to watch ----------
+ * AniWave hosts no video. Full episodes are only legally streamable from
+ * services that licence them, so each title gets deep links into those
+ * services' own search pages plus an official-channel YouTube search.
+ * We never build a stream URL ourselves.
+ */
+const WATCH_SERVICES = [
+  { name:'Crunchyroll', tag:'Subscription · largest anime catalogue',
+    url: t => 'https://www.crunchyroll.com/search?q=' + encodeURIComponent(t) },
+  { name:'Netflix', tag:'Subscription · depends on your region',
+    url: t => 'https://www.netflix.com/search?q=' + encodeURIComponent(t) },
+  { name:'Prime Video', tag:'Subscription / rent',
+    url: t => 'https://www.amazon.co.uk/s?k=' + encodeURIComponent(t) + '&i=instant-video' },
+  { name:'HIDIVE', tag:'Subscription · niche & simulcast',
+    url: t => 'https://www.hidive.com/search?q=' + encodeURIComponent(t) },
+  { name:'Bilibili', tag:'Free with ads in some regions',
+    url: t => 'https://www.bilibili.tv/en/search-result?keyword=' + encodeURIComponent(t) },
+  { name:'YouTube (official)', tag:'Free official episodes on licensed channels',
+    url: t => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(t + ' full episode official'),
+    note: 'Muse Asia, Ani-One Asia, Crunchyroll Collection' }
+];
+
+function renderWatchLinks(a){
+  const box = $('#watchLinks');
+  if(!box) return;
+  const title = a.title_english || a.title || '';
+  box.innerHTML = WATCH_SERVICES.map(s=>`
+    <a class="watch-link" href="${s.url(title)}" target="_blank" rel="noopener noreferrer">
+      <span class="watch-name">${s.name}</span>
+      <span class="watch-tag">${s.note ? esc(s.note) : esc(s.tag)}</span>
+      <span class="watch-go">↗</span>
+    </a>`).join('') + `
+    <a class="watch-link" href="https://myanimelist.net/anime/${a.mal_id}" target="_blank" rel="noopener noreferrer">
+      <span class="watch-name">MyAnimeList</span>
+      <span class="watch-tag">Full official streaming list for this title</span>
+      <span class="watch-go">↗</span>
+    </a>`;
+}
 
 /* ---------- My List ---------- */
 function toggleMyList(a){
@@ -526,7 +567,7 @@ function fallbackToSimulated(reason){
   $('#playerBackdrop').style.display = '';
   $('#playerBackdrop').src = img(state.current);
   $('#playerCenter').style.pointerEvents = '';
-  $('#playerHint').textContent = reason || 'Preview only — no video available';
+  $('#playerHint').textContent = reason || 'Trailer only — episodes play on the official services';
 }
 
 function onVideoReady(){
@@ -589,7 +630,7 @@ function openPlayer(a, ep=1){
   destroyVideo();
   $('#playerOverlay').style.display='flex'; document.body.style.overflow='hidden';
   $('#playerTitle').textContent = a.title;
-  $('#playerEpLabel').textContent = 'Episode '+ep+' · '+(a.type||'TV');
+  $('#playerEpLabel').textContent = 'Episode '+ep+' · '+(a.type||'TV')+' · trailer only';
   $('#playerStage').classList.remove('playing');
   $('#bigPlayBtn').textContent = '▶'; $('#playPauseBtn').textContent = '▶';
 
@@ -604,7 +645,7 @@ function openPlayer(a, ep=1){
     $('#playerBackdrop').src = img(a);
     $('#playerCenter').style.display = 'none';
     $('#bigPlayBtn').textContent = '❚❚'; $('#playPauseBtn').textContent = '❚❚';
-    $('#playerHint').textContent = 'Preview in progress';
+    $('#playerHint').textContent = 'Preview in progress — no trailer found';
     startSim();   // simulate playback so the preview visibly runs
   }
   renderPlayerEps();
@@ -643,13 +684,13 @@ function renderPlayerEps(){
 }
 function switchEp(ep){
   state.currentEp = ep; state.progress = 0;
-  $('#playerEpLabel').textContent = 'Episode '+ep;
+  $('#playerEpLabel').textContent = 'Episode '+ep+' · trailer only';
   renderPlayerEps(); updatePlayerUI();
   if(ytPlayer){ try { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); } catch(e){} }
   else if(!state.playing) startSim();
-  showToast('▶ Now playing Episode '+ep,'success');
+  showToast('Episode '+ep+' selected — the trailer plays here; watch episode '+ep+' on an official service','info');
 }
-function nextEp(){ const max = state.currentEps.length||state.current?.episodes||24; if(state.currentEp<max) switchEp(state.currentEp+1); else showToast('🎉 You finished all episodes!','success'); }
+function nextEp(){ const max = state.currentEps.length||state.current?.episodes||24; if(state.currentEp<max) switchEp(state.currentEp+1); else showToast('Last episode in the list','info'); }
 function prevEp(){ if(state.currentEp>1) switchEp(state.currentEp-1); }
 
 function togglePlay(force){

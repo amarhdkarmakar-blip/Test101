@@ -2,6 +2,10 @@
 
 A responsive anime catalogue using the Jikan / MyAnimeList API. Browse trending and seasonal titles, search and filter the catalogue, view episode information and trailers, and save favorites locally. A small fallback catalogue is available when the API cannot be reached.
 
+## Watching episodes
+
+AniWave is a discovery app and **does not stream episodes** — full episodes are only legally playable on services that licence them. Each detail modal therefore has a **Where to watch** panel with deep links to Crunchyroll, Netflix, Prime Video, HIDIVE, Bilibili, an official-channel YouTube search (Muse Asia, Ani-One Asia, Crunchyroll Collection) and the title's MyAnimeList page, which lists every licensed region-specific stream. Episode numbers in the UI select an entry from the list; they never begin episode playback.
+
 **The player plays the anime's official YouTube trailer** (via the YouTube IFrame API, sourced from Jikan's trailer field) with real play/pause, seek, skip and progress sync. Titles without a trailer fall back to a simulated preview. Trailers open inline in the player; the detail modal can also open them on YouTube.
 
 ## Run locally
