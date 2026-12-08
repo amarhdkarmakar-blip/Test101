@@ -39,6 +39,16 @@ header.scrolled{background:rgba(10,10,20,.97);box-shadow:0 10px 30px rgba(0,0,0,
 .nav-link.active{color:#fff;background:var(--grad);box-shadow:0 6px 18px rgba(255,46,99,.35)}
 .count-badge{background:#fff;color:#111;font-size:11px;padding:1px 7px;border-radius:99px;margin-left:4px;font-weight:800}
 .header-actions{margin-left:auto;display:flex;align-items:center;gap:12px}
+/* Live API status pill */
+.api-status{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:7px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:var(--muted);white-space:nowrap;transition:.3s}
+.api-status .api-dot{width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 0 currentColor;animation:apiPulse 2s infinite}
+.api-status.is-live{color:#7ef0a3;border-color:rgba(126,240,163,.35)}
+.api-status.is-live .api-dot{background:#7ef0a3;animation:apiPulse 2s infinite}
+.api-status.is-throttled{color:#f5c45e;border-color:rgba(245,196,94,.35)}
+.api-status.is-throttled .api-dot{background:#f5c45e;animation:none}
+.api-status.is-offline{color:#ff7a90;border-color:rgba(255,122,144,.35)}
+.api-status.is-offline .api-dot{background:#ff7a90;animation:none}
+@keyframes apiPulse{0%{box-shadow:0 0 0 0 rgba(126,240,163,.5)}70%{box-shadow:0 0 0 7px rgba(126,240,163,0)}100%{box-shadow:0 0 0 0 rgba(126,240,163,0)}}
 .search-box{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:99px;padding:9px 16px;width:280px;transition:.25s;position:relative;color:var(--muted)}
 .search-box:focus-within{width:340px;border-color:var(--accent2);background:rgba(255,255,255,.1);color:#fff;box-shadow:0 0 0 4px rgba(139,92,246,.15)}
 .search-box input{background:none;border:none;outline:none;color:#fff;font-size:14px;width:100%;font-family:inherit}
@@ -321,6 +331,7 @@ footer{margin-top:60px;border-top:1px solid rgba(255,255,255,.07);background:var
   .logo-text{font-size:20px}
   .stats-banner{padding:22px}
   .footer-inner{grid-template-columns:1fr}
+  .api-status{font-size:9px;padding:6px 9px}
 }
 
 /* Refined visual system */
