@@ -32,6 +32,7 @@
       <a href="#browse" class="nav-link" data-nav="browse" onclick="setNav('browse',event)">Browse</a>
       <a href="#trending" class="nav-link" data-nav="trending" onclick="setNav('trending',event)">Trending</a>
       <a href="#seasonal" class="nav-link" data-nav="seasonal" onclick="setNav('seasonal',event)">Seasonal</a>
+      <a href="#quotes" class="nav-link" data-nav="quotes" onclick="setNav('quotes',event)">Quotes</a>
       <a href="#" class="nav-link" data-nav="mylist" onclick="openMyList(event)">My List <span id="myListCount" class="count-badge">0</span></a>
     </nav>
 
@@ -53,6 +54,7 @@
     <a href="#browse" onclick="setNav('browse',event)">🎬 Browse</a>
     <a href="#trending" onclick="setNav('trending',event)">🔥 Trending</a>
     <a href="#seasonal" onclick="setNav('seasonal',event)">🌸 Seasonal</a>
+    <a href="#quotes" onclick="setNav('quotes',event)">💬 Quotes</a>
     <a href="#" onclick="openMyList(event)">❤️ My List</a>
   </div>
 </header>
@@ -158,6 +160,32 @@
     <div class="row-scroll" id="airingRow"></div>
   </section>
 
+  <!-- Quote of the moment (Animechan) -->
+  <section class="section" id="quotes">
+    <div class="section-head wrap">
+      <div class="section-heading"><span class="section-kicker">WORDS THAT STAY WITH YOU</span><h2>Quote of the moment</h2><p>Memorable lines from across anime, powered by the Animechan API.</p></div>
+      <div class="section-nav">
+        <button class="btn-small" onclick="newQuote()" aria-label="Show a new quote">↻ New quote</button>
+      </div>
+    </div>
+    <div class="quote-stage" id="quoteStage">
+      <figure class="quote-card">
+        <div class="quote-mark">“</div>
+        <blockquote class="quote-text">Whatever happens, happens.</blockquote>
+        <figcaption class="quote-attr">
+          <div class="quote-who"><b>Spike Spiegel</b><span>Cowboy Bebop</span></div>
+          <div class="quote-actions">
+            <button class="btn-glass" onclick="exploreQuoteAnime()">Explore this anime →</button>
+            <button class="btn-glass icon-only" onclick="copyQuote()" aria-label="Copy quote" title="Copy quote">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+            </button>
+          </div>
+        </figcaption>
+        <p class="quote-src">Quotes via Animechan API</p>
+      </figure>
+    </div>
+  </section>
+
   <!-- Browse Grid -->
   <section class="section" id="browse">
     <div class="section-head wrap">
@@ -193,6 +221,7 @@
     <div class="stat"><strong>Seasonal</strong><span>Fresh discoveries</span></div>
     <div class="stat"><strong>My List</strong><span>Save your favorites</span></div>
     <div class="stat"><strong>Jikan</strong><span>Anime information</span></div>
+    <div class="stat"><strong>Animechan</strong><span>Anime quotes</span></div>
   </section>
 </main>
 
@@ -200,19 +229,19 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <div class="logo"><span class="logo-mark">A</span><span class="logo-text">Ani<em>Wave</em></span></div>
-      <p>Discover anime, explore episode information and keep track of your favorites. The player streams each title's official trailer; episode previews are simulated when no trailer is available.</p>
+      <p>Discover anime, explore episode information and keep track of your favorites. The player streams each title's official trailer; episode previews are simulated when no trailer is available. A rotating quote widget brings memorable lines from the Animechan API to the home page and every title view.</p>
 
     </div>
     <div class="footer-links">
       <h4>Browse</h4>
-      <a href="#trending">Trending</a><a href="#seasonal">Seasonal</a><a href="#browse">All Anime</a><a href="#" onclick="openMyList(event)">My List</a>
+      <a href="#trending">Trending</a><a href="#seasonal">Seasonal</a><a href="#browse">All Anime</a><a href="#quotes">Quotes</a><a href="#" onclick="openMyList(event)">My List</a>
     </div>
     <div class="footer-links footer-about">
       <h4>About AniWave</h4>
-      <p>Made for discovering your next favorite story. Catalogue information is provided by Jikan and MyAnimeList.</p>
+      <p>Made for discovering your next favorite story. Catalogue information is provided by Jikan and MyAnimeList; quotes are provided by Animechan.</p>
     </div>
   </div>
-  <div class="footer-bottom">© 2026 AniWave — Made for anime fans, by anime fans. Data via Jikan / MyAnimeList API.</div>
+  <div class="footer-bottom">© 2026 AniWave — Made for anime fans, by anime fans. Data via Jikan / MyAnimeList API · Quotes via Animechan.</div>
 </footer>
 
 <!-- MOBILE BOTTOM NAV (App feel) -->
@@ -250,6 +279,10 @@
         <h3>Synopsis</h3>
         <p id="modalSynopsis"></p>
         <div class="modal-info-grid" id="modalInfoGrid"></div>
+        <div id="modalQuotesSection" style="display:none">
+          <h3 style="margin-top:28px">Memorable Quotes</h3>
+          <div class="quote-list" id="modalQuotes"></div>
+        </div>
         <h3 style="margin-top:28px">Episodes <span id="epCount" class="ep-count"></span></h3>
         <div class="episodes" id="episodesList"></div>
         <h3 style="margin-top:28px">More Like This</h3>
@@ -335,5 +368,6 @@
 
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>
+<script src="js/quotes.js"></script>
 </body>
 </html>
