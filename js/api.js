@@ -14,7 +14,8 @@ const RATE = {
   retries: 3,          // attempts after the first one
   retryAfterMs: 1200,  // wait when a 429 has no Retry-After header
   backoffMs: 600,      // base backoff for 5xx / network retries
-  cacheTtl: 10 * 60 * 1000
+  cacheTtl: 10 * 60 * 1000,
+  fetchTimeoutMs: 8000 // abort hung requests so the UI can fall back
 };
 
 const apiCache = {};
@@ -71,7 +72,15 @@ async function apiFetch(path, useCache = true) {
     let r;
     try {
       await acquireToken();
-      r = await fetch(API + path, { headers: { 'Accept': 'application/json' } });
+      // Timeout: without this, a hung/slow connection leaves the UI on
+      // skeletons forever. Aborting turns it into a normal retry/fallback.
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), RATE.fetchTimeoutMs);
+      try {
+        r = await fetch(API + path, { headers: { 'Accept': 'application/json' }, signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
     } catch (e) {
       setApiStatus('offline');
       if (attempt === RATE.retries) { console.warn('API request failed', path, e); return null; }
@@ -82,7 +91,9 @@ async function apiFetch(path, useCache = true) {
     if (r.status === 429) {
       setApiStatus('rate-limited');
       const retryAfter = parseFloat(r.headers.get('Retry-After') || '0');
-      await apiSleep((retryAfter > 0 ? retryAfter * 1000 : RATE.retryAfterMs) * (attempt + 1));
+      // Cap the wait so a large Retry-After can't stall the UI for ages.
+      const wait = Math.min((retryAfter > 0 ? retryAfter * 1000 : RATE.retryAfterMs) * (attempt + 1), 5000);
+      await apiSleep(wait);
       continue;
     }
 

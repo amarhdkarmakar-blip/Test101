@@ -197,43 +197,60 @@ function renderRow(elId, list, withRank=false){
 function scrollRow(id, dir){ document.getElementById(id).scrollBy({left: dir*600, behavior:'smooth'}); }
 
 /* ---------- Loading data ---------- */
+/* If the live API hasn't answered within this long, show the offline
+ * catalogue right away (live data replaces it when it arrives). This
+ * guarantees the page never sits on skeletons / "Loading..." forever. */
+const FALLBACK_AFTER = 4000;
+
+function renderRowData(id, list, ranked){
+  const el = document.getElementById(id);
+  if(!el) return;
+  let html;
+  if(!list?.length) html = '<p style="color:var(--muted);padding:20px">No anime found.</p>';
+  else html = list.map((a,i)=>cardHTML(a, ranked?i+1:null)).join('');
+  revealStaggered(el, html, PACE.stagger);
+}
+
+/* Renders a section as soon as its own request settles — sections no
+ * longer wait for each other. If the request is slow, the fallback
+ * catalogue is painted first and swapped for live data on arrival. */
+function settleSection(promise, render){
+  let painted = false;
+  const safeRender = (res) => { try { render(res); } catch(e){ console.error('section render failed', e); } };
+  const timer = setTimeout(() => { if(!painted){ painted = true; safeRender(null); } }, FALLBACK_AFTER);
+  promise.then(res => {
+    clearTimeout(timer);
+    safeRender(res);   // re-render even if the fallback already showed
+    painted = true;
+  }).catch(() => { clearTimeout(timer); if(!painted){ painted = true; safeRender(null); } });
+}
+
 async function loadAll(){
   const rows = ['#trendingRow', '#seasonalRow', '#airingRow'];
   rows.forEach(r => $(r).innerHTML = skeletonRow());
   $('#browseGrid').innerHTML = Array.from({length:12},()=>'<div class="skeleton"></div>').join('');
 
-  const [top, airing, seasonal] = await Promise.all([
-    paced(apiFetch('/top/anime?limit=10')),
-    paced(apiFetch('/top/anime?filter=airing&limit=10')),
-    paced(apiFetch('/seasons/now?limit=10'))
-  ]);
-
-  const topList = top?.data?.length ? top.data : FALLBACK;
-  const airList = airing?.data?.length ? airing.data : FALLBACK.slice(4);
-  const seaList = seasonal?.data?.length ? seasonal.data : FALLBACK.slice(2,10);
-
-  state.heroList = topList.slice(0,5);
-  renderHero(); restartHeroTimer();
-
-  // rows reveal one at a time, and each fills card-by-card
-  const rowData = [
-    ['trendingRow', topList, true],
-    ['seasonalRow', seaList, false],
-    ['airingRow', airList, false]
-  ];
-  for(const [id, list, ranked] of rowData){
-    const el = document.getElementById(id);
-    let html;
-    if(!list?.length) html = '<p style="color:var(--muted);padding:20px">No anime found.</p>';
-    else html = list.map((a,i)=>cardHTML(a, ranked?i+1:null)).join('');
-    revealStaggered(el, html, PACE.stagger);
-    await sleep(PACE.stepDelay);
-  }
-
   const now = new Date();
   const seasons = ['Winter','Spring','Summer','Fall'];
   $('#seasonLabel').textContent = seasons[Math.floor(now.getMonth()/3)%4] + ' ' + now.getFullYear();
-  $('#statAnime').textContent = fmtNum(top?.pagination?.items?.total || 28000);
+
+  const topP = paced(apiFetch('/top/anime?limit=10'));
+  const airP = paced(apiFetch('/top/anime?filter=airing&limit=10'));
+  const seaP = paced(apiFetch('/seasons/now?limit=10'));
+
+  settleSection(topP, top => {
+    const topList = top?.data?.length ? top.data : FALLBACK;
+    state.heroList = topList.slice(0,5);
+    renderHero(); restartHeroTimer();
+    renderRowData('trendingRow', topList, true);
+    $('#statAnime').textContent = fmtNum(top?.pagination?.items?.total || 28000);
+  });
+  settleSection(airP, airing => {
+    renderRowData('airingRow', airing?.data?.length ? airing.data : FALLBACK.slice(4), false);
+  });
+  settleSection(seaP, seasonal => {
+    renderRowData('seasonalRow', seasonal?.data?.length ? seasonal.data : FALLBACK.slice(2,10), false);
+  });
 
   await loadBrowse(true);
   renderContinue();
@@ -257,30 +274,44 @@ async function loadBrowse(reset=false){
   if(type) path += `&type=${type}`;
   if(state.searchQuery) path += `&q=${encodeURIComponent(state.searchQuery)}`;
 
-  const j = await paced(apiFetch(path, false));
-  let data = j?.data;
-  if(!j){
-    // fallback filtering
-    let f = FALLBACK;
-    if(state.searchQuery) f = f.filter(a=>a.title.toLowerCase().includes(state.searchQuery.toLowerCase()));
-    if(state.genre!=='all'){
-      const gmap = {'1':'Action','2':'Adventure','4':'Comedy','8':'Drama','10':'Fantasy','14':'Horror','22':'Romance','24':'Sci-Fi','30':'Sports','37':'Supernatural','41':'Thriller','46':'Award Winning'};
-      f = f.filter(a=>(a.genres||[]).some(g=>g.name===gmap[state.genre]));
-    }
-    if(type) f = f.filter(a => (a.type || '').toLowerCase() === type.toLowerCase());
-    data = state.browsePage === 1 ? f : [];
-    state.browseTotal = f.length;
-    if(reset) state.browse = data; else state.browse = state.browse.concat(data);
-  } else {
-    state.browseTotal = j.pagination?.items?.total || data.length;
-    state.browse = state.browse.concat(data);
-  }
+  const fetchP = paced(apiFetch(path, false));
+  const baseBrowse = state.browse.slice();   // paintBrowse always rebuilds from this base
 
-  const cardsHTML = state.browse.map(a=>cardHTML(a)).join('');
-  revealStaggered(grid, cardsHTML || '<p style="grid-column:1/-1;color:var(--muted);text-align:center;padding:40px">No results. Try another search or genre.</p>', PACE.browseStagger);
-  $('#gridInfo').textContent = `Showing ${state.browse.length} of ${fmtNum(state.browseTotal)} titles`;
-  $('#loadMoreBtn').disabled = !j?.pagination?.has_next_page; $('#loadMoreBtn').textContent = j?.pagination?.has_next_page ? 'Load More Anime' : 'No more titles';
-  $('#browseTitle').textContent = state.searchQuery ? `Results for "${state.searchQuery}"` : 'Browse Anime';
+  const paintBrowse = (j) => {
+    let data = j?.data;
+    if(!j){
+      // fallback filtering
+      let f = FALLBACK;
+      if(state.searchQuery) f = f.filter(a=>a.title.toLowerCase().includes(state.searchQuery.toLowerCase()));
+      if(state.genre!=='all'){
+        const gmap = {'1':'Action','2':'Adventure','4':'Comedy','8':'Drama','10':'Fantasy','14':'Horror','22':'Romance','24':'Sci-Fi','30':'Sports','37':'Supernatural','41':'Thriller','46':'Award Winning'};
+        f = f.filter(a=>(a.genres||[]).some(g=>g.name===gmap[state.genre]));
+      }
+      if(type) f = f.filter(a => (a.type || '').toLowerCase() === type.toLowerCase());
+      data = state.browsePage === 1 ? f : [];
+      state.browseTotal = f.length;
+      state.browse = baseBrowse.concat(data);
+    } else {
+      state.browseTotal = j.pagination?.items?.total || data.length;
+      state.browse = baseBrowse.concat(data);
+    }
+    const cardsHTML = state.browse.map(a=>cardHTML(a)).join('');
+    revealStaggered(grid, cardsHTML || '<p style="grid-column:1/-1;color:var(--muted);text-align:center;padding:40px">No results. Try another search or genre.</p>', PACE.browseStagger);
+    $('#gridInfo').textContent = `Showing ${state.browse.length} of ${fmtNum(state.browseTotal)} titles`;
+    $('#loadMoreBtn').disabled = !j?.pagination?.has_next_page; $('#loadMoreBtn').textContent = j?.pagination?.has_next_page ? 'Load More Anime' : 'No more titles';
+    $('#browseTitle').textContent = state.searchQuery ? `Results for "${state.searchQuery}"` : 'Browse Anime';
+  };
+
+  // Paint the offline catalogue if the API is slow, then swap in live
+  // data when it arrives — the grid never stays on skeletons.
+  let j = await Promise.race([fetchP, sleep(FALLBACK_AFTER).then(() => undefined)]);
+  if (j === undefined) {
+    paintBrowse(null);
+    j = await fetchP;
+    if (j) paintBrowse(j);
+  } else {
+    paintBrowse(j);
+  }
   browseBusy = false;
   if(browseQueuedReset){ browseQueuedReset = false; loadBrowse(true); }
 }
@@ -725,8 +756,24 @@ document.addEventListener('keydown', e=>{
 let deferredPrompt;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; $('#installBanner').style.display='flex'; });
 function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; $('#installBanner').style.display='none'; }); } else showToast('📱 Use browser menu → Add to Home Screen','info'); }
-if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+try {
+  if('serviceWorker' in navigator && navigator.serviceWorker?.register){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+} catch(e){ /* service workers are optional — never block startup */ }
 
 /* ---------- Init ---------- */
-loadAll();
+loadAll().catch(err => {
+  // Last resort: if anything unexpected throws, still show the offline
+  // catalogue so the page is never blank / stuck on "Loading...".
+  console.error('loadAll failed, showing offline catalogue', err);
+  try {
+    state.heroList = FALLBACK.slice(0,5);
+    renderHero(); restartHeroTimer();
+    renderRowData('trendingRow', FALLBACK, true);
+    renderRowData('seasonalRow', FALLBACK.slice(2,10), false);
+    renderRowData('airingRow', FALLBACK.slice(4), false);
+    renderContinue(); updateListBadge();
+  } catch(e2){ console.error('fallback render failed', e2); }
+});
 // Data is refreshed on demand so an active browse session is not interrupted.
