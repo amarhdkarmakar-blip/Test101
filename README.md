@@ -13,6 +13,22 @@ A modern, live anime streaming website & installable app (PWA). Stream trending,
 - **PWA app** — installable on Android/iOS/desktop, offline app-shell caching, mobile bottom nav
 - **Responsive** — Netflix-style rows, skeleton loaders, toasts, dark glassmorphism UI
 
+## ⏱ Load pacing (relaxed, deliberately slow)
+Loading is intentionally **~3x slower** for a calm, unhurried feel. All timings live in one place — the `PACE` object at the top of `js/app.js`:
+```js
+const PACE = {
+  stepDelay: 2200,     // gap between revealing each row
+  stagger: 400,        // per-card delay when a row fills in
+  browseStagger: 90,   // per-card delay when the browse grid fills in
+  minSkeleton: 3000    // minimum time a request stays on skeletons
+};
+```
+- API calls go through `paced()` — the skeleton state is held for at least `minSkeleton` ms.
+- Rows reveal one at a time; cards fade in progressively (`revealStaggered`).
+- Detail modal loads in stages: header → episodes → recommendations (~2s apart).
+- Search suggestions wait 900ms after typing; player auto-starts after 1.8s.
+- Guards prevent duplicate browse loads and out-of-order detail responses when tapping quickly.
+
 ## 🚀 Run locally
 ```bash
 # any static server works
