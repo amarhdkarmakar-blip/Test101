@@ -455,46 +455,211 @@ function saveProgress(){
   saveContinue(); renderContinue();
 }
 
-/* ---------- Player ---------- */
+/* ---------- Player ----------
+ * Playback uses the anime's official YouTube trailer (from the Jikan API's
+ * trailer field) via the YouTube IFrame API — real video with working
+ * play/pause, seek, skip and progress sync. Titles without a trailer fall
+ * back to the simulated preview so the player always does something.
+ */
+let ytPlayer = null;                 // YouTube IFrame player instance
+const ytReadyQueue = [];             // callbacks waiting for the IFrame API
+let ytApiLoading = false;
+
+function loadYTApi(){
+  if(window.YT && window.YT.Player) return;
+  if(ytApiLoading) return;
+  ytApiLoading = true;
+  const s = document.createElement('script');
+  s.id = 'ytApiScript';
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+}
+window.onYouTubeIframeAPIReady = () => {
+  const queue = ytReadyQueue.splice(0);
+  queue.forEach(cb => { try { cb(); } catch(e){ console.warn('YT ready callback failed', e); } });
+};
+function ytReady(cb){
+  if(window.YT && window.YT.Player) cb();
+  else { loadYTApi(); ytReadyQueue.push(cb); }
+}
+
+function destroyVideo(){
+  if(ytPlayer){ try { ytPlayer.destroy(); } catch(e){} ytPlayer = null; }
+  const f = document.getElementById('ytVideo');
+  if(f) f.remove();
+}
+
+/* Create the iframe + player for the title's trailer. Returns true when
+ * real video playback was set up, false when the simulated preview is used. */
+function setupPlayerVideo(a){
+  const id = a?.trailer?.youtube_id;
+  if(!id) return false;
+  const stage = $('#playerStage');
+  destroyVideo();
+  const frame = document.createElement('iframe');
+  frame.id = 'ytVideo';
+  frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+  frame.allowfullscreen = true;
+  frame.referrerPolicy = 'no-referrer-when-downgrade';
+  stage.appendChild(frame);
+  $('#playerQuality').textContent = 'Trailer';
+  $('#playerBackdrop').style.display = 'none';
+  $('#playerCenter').style.pointerEvents = 'none';
+  ytReady(() => {
+    ytPlayer = new window.YT.Player('ytVideo', {
+      videoId: id,
+      playerVars: { autoplay: 1, rel: 0, modestbranding: 1, enablejsapi: 1, playsinline: 1, start: 0 },
+      events: { onReady: onVideoReady, onStateChange: onVideoState, onError: onVideoError, onProgress: onVideoProgress }
+    });
+  });
+  // If the API never loads (offline / blocked), fall back to the preview.
+  setTimeout(() => {
+    if(!ytPlayer){ fallbackToSimulated('Video unavailable — preview mode'); }
+  }, 4000);
+  return true;
+}
+
+function fallbackToSimulated(reason){
+  if(ytPlayer) return;
+  destroyVideo();
+  $('#playerQuality').textContent = 'Preview only';
+  $('#playerBackdrop').style.display = '';
+  $('#playerBackdrop').src = img(state.current);
+  $('#playerCenter').style.pointerEvents = '';
+  $('#playerHint').textContent = reason || 'Preview only — no video available';
+}
+
+function onVideoReady(){
+  if(!ytPlayer) return;
+  try {
+    const dur = ytPlayer.getDuration();
+    if(dur > 0) state.duration = dur;
+    ytPlayer.playVideo();
+  } catch(e){}
+  updatePlayerUI();
+}
+function onVideoState(e){
+  if(!ytPlayer) return;
+  const st = e.data;
+  if(st === window.YT.PlayerState.PLAYING){
+    state.playing = true;
+    $('#playerStage').classList.add('playing');
+    $('#playerCenter').style.display = 'none';
+    $('#bigPlayBtn').textContent = '❚❚'; $('#playPauseBtn').textContent = '❚❚';
+    $('#playerHint').textContent = 'Playing official trailer';
+  } else if(st === window.YT.PlayerState.PAUSED){
+    state.playing = false;
+    $('#playerStage').classList.remove('playing');
+    $('#playerCenter').style.display = 'flex';
+    $('#bigPlayBtn').textContent = '▶'; $('#playPauseBtn').textContent = '▶';
+    $('#playerHint').textContent = 'Paused';
+  } else if(st === window.YT.PlayerState.ENDED){
+    state.playing = false;
+    clearInterval(state.progressTimer);
+    saveProgress();
+    showToast('✅ Trailer finished!','success');
+  }
+  updatePlayerUI();
+}
+function onVideoError(e){
+  // 100/101/150: video unavailable or embedding restricted.
+  if(e && (e.data === 100 || e.data === 101 || e.data === 150)){
+    if(ytPlayer){ try { ytPlayer.destroy(); } catch(err){} ytPlayer = null; }
+    const f = document.getElementById('ytVideo'); if(f) f.remove();
+    fallbackToSimulated('Trailer unavailable — preview mode');
+    startSim();
+  }
+}
+function onVideoProgress(){
+  if(!ytPlayer) return;
+  try {
+    const cur = ytPlayer.getCurrentTime() || 0;
+    const dur = ytPlayer.getDuration() || state.duration;
+    state.progress = cur;
+    if(dur > 0) state.duration = dur;
+    updatePlayerUI();
+    if(Math.round(cur) % 15 === 0) saveProgress();
+  } catch(e){}
+}
+
 function openPlayer(a, ep=1){
   state.current = a; state.currentEp = ep;
   state.progress = 0; state.playing = false;
+  clearInterval(state.progressTimer);
+  destroyVideo();
   $('#playerOverlay').style.display='flex'; document.body.style.overflow='hidden';
   $('#playerTitle').textContent = a.title;
   $('#playerEpLabel').textContent = 'Episode '+ep+' · '+(a.type||'TV');
-  $('#playerBackdrop').src = img(a);
   $('#playerStage').classList.remove('playing');
-  $('#playerCenter').style.display='flex';
-  $('#bigPlayBtn').textContent = '▶';
-  $('#playerHint').textContent = 'Preview only — no episode video available';
+  $('#bigPlayBtn').textContent = '▶'; $('#playPauseBtn').textContent = '▶';
+
+  const hasVideo = setupPlayerVideo(a);
+  if(hasVideo){
+    // Real trailer: autoplay is attempted; the center play button stays
+    // visible as a fallback if autoplay is blocked, until playback starts.
+    $('#playerCenter').style.display = 'flex';
+    $('#playerHint').textContent = 'Loading trailer…';
+  } else {
+    $('#playerQuality').textContent = 'Preview only';
+    $('#playerBackdrop').src = img(a);
+    $('#playerCenter').style.display = 'none';
+    $('#bigPlayBtn').textContent = '❚❚'; $('#playPauseBtn').textContent = '❚❚';
+    $('#playerHint').textContent = 'Preview in progress';
+    startSim();   // simulate playback so the preview visibly runs
+  }
   renderPlayerEps();
   updatePlayerUI();
-  // This is a progress preview, not a streaming source.
 }
+
+/* ---------- Simulated preview (fallback when no trailer) ---------- */
+function startSim(){
+  state.playing = true;
+  $('#playerStage').classList.add('playing');
+  $('#playerCenter').style.display = 'none';
+  $('#bigPlayBtn').textContent = '❚❚'; $('#playPauseBtn').textContent = '❚❚';
+  $('#playerHint').textContent = 'Preview in progress';
+  clearInterval(state.progressTimer);
+  state.progressTimer = setInterval(()=>{
+    state.progress += 1;
+    if(state.progress >= state.duration){ state.progress = state.duration; stopSim(); saveProgress(); showToast('✅ Preview finished!','success'); }
+    updatePlayerUI();
+    if(state.progress % 15 === 0) saveProgress();
+  }, 1000);
+}
+function stopSim(){
+  state.playing = false;
+  clearInterval(state.progressTimer);
+  $('#playerStage').classList.remove('playing');
+  $('#playerCenter').style.display = 'flex';
+  $('#bigPlayBtn').textContent = '▶'; $('#playPauseBtn').textContent = '▶';
+  $('#playerHint').textContent = 'Paused';
+  saveProgress();
+}
+
 function renderPlayerEps(){
   const eps = state.currentEps.length ? state.currentEps : Array.from({length:Math.min(state.current?.episodes||12,24)},(_,i)=>({episode:i+1,title:'Episode '+(i+1)}));
   $('#playerEps').innerHTML = eps.map(ep=>`<button class="ep-btn ${ep.episode===state.currentEp?'playing':''}" onclick="switchEp(${ep.episode})">
     <span class="ep-num">${ep.episode}</span><span><b>Ep ${ep.episode}</b><small>${esc(ep.title||'')}</small></span></button>`).join('');
 }
-function switchEp(ep){ state.currentEp = ep; state.progress = 0; $('#playerEpLabel').textContent = 'Episode '+ep; renderPlayerEps(); updatePlayerUI(); if(!state.playing) togglePlay(true); showToast('▶ Now playing Episode '+ep,'success'); }
+function switchEp(ep){
+  state.currentEp = ep; state.progress = 0;
+  $('#playerEpLabel').textContent = 'Episode '+ep;
+  renderPlayerEps(); updatePlayerUI();
+  if(ytPlayer){ try { ytPlayer.seekTo(0, true); ytPlayer.playVideo(); } catch(e){} }
+  else if(!state.playing) startSim();
+  showToast('▶ Now playing Episode '+ep,'success');
+}
 function nextEp(){ const max = state.currentEps.length||state.current?.episodes||24; if(state.currentEp<max) switchEp(state.currentEp+1); else showToast('🎉 You finished all episodes!','success'); }
 function prevEp(){ if(state.currentEp>1) switchEp(state.currentEp-1); }
+
 function togglePlay(force){
-  state.playing = force===true ? true : !state.playing;
-  $('#playerStage').classList.toggle('playing', state.playing);
-  $('#playerCenter').style.display = state.playing ? 'none' : 'flex';
-  $('#bigPlayBtn').textContent = state.playing ? '❚❚' : '▶';
-  $('#playPauseBtn').textContent = state.playing ? '❚❚' : '▶';
-  $('#playerHint').textContent = state.playing ? 'Preview in progress' : 'Paused';
-  clearInterval(state.progressTimer);
-  if(state.playing){
-    state.progressTimer = setInterval(()=>{
-      state.progress += 1;
-      if(state.progress>=state.duration){ state.progress=state.duration; togglePlay(); saveProgress(); showToast('✅ Episode finished!','success'); }
-      updatePlayerUI();
-      if(state.progress%15===0) saveProgress();
-    }, 1000);
-  } else saveProgress();
+  if(ytPlayer){
+    const want = force === true ? true : !state.playing;
+    try { want ? ytPlayer.playVideo() : ytPlayer.pauseVideo(); } catch(e){}
+    return;
+  }
+  const want = force === true ? true : !state.playing;
+  if(want) startSim(); else stopSim();
 }
 function updatePlayerUI(){
   const pct = state.progress/state.duration*100;
@@ -506,16 +671,30 @@ function updatePlayerUI(){
 function seek(e){
   const r = e.currentTarget.getBoundingClientRect();
   const ratio = Math.max(0, Math.min(1, (e.clientX - r.left)/r.width));
-  state.progress = Math.floor(ratio*state.duration);
+  const target = Math.floor(ratio*state.duration);
+  if(ytPlayer){ try { ytPlayer.seekTo(target, true); } catch(err){} }
+  state.progress = target;
   updatePlayerUI();
 }
-function skip(s){ state.progress = Math.max(0, Math.min(state.duration, state.progress+s)); updatePlayerUI(); }
+function skip(s){
+  const target = Math.max(0, Math.min(state.duration, state.progress+s));
+  if(ytPlayer){ try { ytPlayer.seekTo(target, true); } catch(e){} }
+  state.progress = target;
+  updatePlayerUI();
+}
 function toggleFullscreen(){
   const el = $('#playerStage');
   if(document.fullscreenElement) document.exitFullscreen();
   else el.requestFullscreen?.();
 }
-function closePlayer(){ if(state.playing) togglePlay(); clearInterval(state.progressTimer); $('#playerOverlay').style.display='none'; document.body.style.overflow=$('#detailModal').style.display !== 'none' ? 'hidden' : ''; saveProgress(); }
+function closePlayer(){
+  if(ytPlayer){
+    try { ytPlayer.pauseVideo(); } catch(e){}
+  } else if(state.playing) stopSim();
+  destroyVideo();
+  $('#playerOverlay').style.display='none'; document.body.style.overflow=$('#detailModal').style.display !== 'none' ? 'hidden' : '';
+  saveProgress();
+}
 
 /* ---------- Keyboard ---------- */
 document.addEventListener('keydown', e=>{

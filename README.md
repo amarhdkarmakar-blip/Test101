@@ -2,7 +2,7 @@
 
 A responsive anime catalogue using the Jikan / MyAnimeList API. Browse trending and seasonal titles, search and filter the catalogue, view episode information and trailers, and save favorites locally. A small fallback catalogue is available when the API cannot be reached.
 
-**Episode playback is a simulated progress preview.** The app does not provide anime video streams. Trailers, where available, open on YouTube.
+**The player plays the anime's official YouTube trailer** (via the YouTube IFrame API, sourced from Jikan's trailer field) with real play/pause, seek, skip and progress sync. Titles without a trailer fall back to a simulated preview. Trailers open inline in the player; the detail modal can also open them on YouTube.
 
 ## Run locally
 

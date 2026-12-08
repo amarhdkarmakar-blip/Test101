@@ -200,7 +200,7 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <div class="logo"><span class="logo-mark">A</span><span class="logo-text">Ani<em>Wave</em></span></div>
-      <p>Discover anime, explore episode information and keep track of your favorites. Episode previews are simulated; video streaming is not available.</p>
+      <p>Discover anime, explore episode information and keep track of your favorites. The player streams each title's official trailer; episode previews are simulated when no trailer is available.</p>
 
     </div>
     <div class="footer-links">
@@ -238,7 +238,7 @@
           <p class="modal-jp" id="modalJp"></p>
           <div class="modal-meta" id="modalMeta"></div>
           <div class="modal-actions">
-            <button class="btn-play" id="modalPlayBtn">▶ Episode preview</button>
+            <button class="btn-play" id="modalPlayBtn">▶ Play trailer</button>
             <button class="btn-glass" id="modalListBtn">＋ My List</button>
             <button class="btn-glass" id="modalTrailerBtn">▷ Trailer</button>
           </div>
@@ -273,7 +273,7 @@
       <h3 id="playerTitle"></h3>
       <span id="playerEpLabel"></span>
     </div>
-    <span class="player-quality">Preview only</span>
+    <span class="player-quality" id="playerQuality">Preview only</span>
   </div>
   <div class="player-stage" id="playerStage">
     <img id="playerBackdrop" src="" alt="">
