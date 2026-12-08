@@ -1,0 +1,457 @@
+/* AniWave — Anime Streaming App */
+const API = 'https://api.jikan.moe/v4';
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+
+/* ---------- Fallback data (if API rate-limited) ---------- */
+const FALLBACK = [
+  {mal_id:21, title:'ONE PIECE', title_japanese:'ワンピース', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/6/73245l.jpg'}}, score:8.72, scored_by:1200000, type:'TV', episodes:1100, status:'Currently Airing', synopsis:'Gol D. Roger, the man thought to be the King of the Pirates, is set to be executed... Monkey D. Luffy sets sail to find the One Piece.', genres:[{name:'Action'},{name:'Adventure'},{name:'Fantasy'}], season:'Spring', year:1999, duration:'24 min per ep', rating:'PG-13'},
+  {mal_id:20, title:'NARUTO', title_japanese:'ナルト', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/9/76662l.jpg'}}, score:8.0, scored_by:2000000, type:'TV', episodes:220, status:'Finished Airing', synopsis:'Naruto Uzumaki, a hyperactive and knuckle-headed ninja, lives in Konohagakure...', genres:[{name:'Action'},{name:'Adventure'}], season:'Fall', year:2002, duration:'23 min per ep', rating:'PG-13'},
+  {mal_id:1, title:'Cowboy Bebop', title_japanese:'カウボーイ・ビバップ', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/4/19644l.jpg'}}, score:8.9, scored_by:900000, type:'TV', episodes:26, status:'Finished Airing', synopsis:'In the year 2071, humanity has colonized several of the planets and moons of the solar system...', genres:[{name:'Action'},{name:'Sci-Fi'}], season:'Spring', year:1998, duration:'24 min per ep', rating:'R'},
+  {mal_id:30, title:'Neon Genesis Evangelion', title_japanese:'新世紀エヴァンゲリオン', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/10/78745l.jpg'}}, score:8.35, scored_by:400000, type:'TV', episodes:26, status:'Finished Airing', synopsis:'Fifteen years after the Second Impact, Shinji Ikari is called to Tokyo-3...', genres:[{name:'Action'},{name:'Drama'},{name:'Sci-Fi'}], season:'Fall', year:1995, duration:'24 min per ep', rating:'PG-13'},
+  {mal_id:1535, title:'Death Note', title_japanese:'デスノート', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/9/9453l.jpg'}}, score:8.62, scored_by:4000000, type:'TV', episodes:37, status:'Finished Airing', synopsis:'A high school student discovers a supernatural notebook that allows him to kill anyone by writing their name in it...', genres:[{name:'Supernatural'},{name:'Thriller'}], season:'Fall', year:2006, duration:'23 min per ep', rating:'R'},
+  {mal_id:5114, title:'Fullmetal Alchemist: Brotherhood', title_japanese:'鋼の錬金術師', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/1208/94745l.jpg'}}, score:9.1, scored_by:3200000, type:'TV', episodes:64, status:'Finished Airing', synopsis:'Two brothers search for the Philosopher\'s Stone to restore their bodies after a failed alchemical ritual...', genres:[{name:'Action'},{name:'Adventure'},{name:'Drama'}], season:'Spring', year:2009, duration:'24 min per ep', rating:'R'},
+  {mal_id:9253, title:'Steins;Gate', title_japanese:'シュタインズ・ゲート', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/5/73199l.jpg'}}, score:9.07, scored_by:2300000, type:'TV', episodes:24, status:'Finished Airing', synopsis:'A self-proclaimed mad scientist discovers a way to send messages to the past...', genres:[{name:'Sci-Fi'},{name:'Thriller'}], season:'Spring', year:2011, duration:'24 min per ep', rating:'PG-13'},
+  {mal_id:16498, title:'Shingeki no Kyojin', title_japanese:'進撃の巨人', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/10/47347l.jpg'}}, score:9.05, scored_by:3800000, type:'TV', episodes:75, status:'Finished Airing', synopsis:'Humanity fights for survival against giant humanoid Titans...', genres:[{name:'Action'},{name:'Drama'},{name:'Fantasy'}], season:'Spring', year:2013, duration:'24 min per ep', rating:'R'},
+  {mal_id:40748, title:'Jujutsu Kaisen', title_japanese:'呪術廻戦', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/1171/109222l.jpg'}}, score:8.6, scored_by:1800000, type:'TV', episodes:47, status:'Currently Airing', synopsis:'Yuji Itadori swallows a cursed talisman to save his friends and becomes host to a powerful curse...', genres:[{name:'Action'},{name:'Supernatural'}], season:'Fall', year:2020, duration:'24 min per ep', rating:'R'},
+  {mal_id:38000, title:'Kimetsu no Yaiba', title_japanese:'鬼滅の刃', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/1286/99889l.jpg'}}, score:8.7, scored_by:1500000, type:'TV', episodes:55, status:'Currently Airing', synopsis:'Tanjiro Kamado becomes a demon slayer after his family is slaughtered and his sister turned into a demon...', genres:[{name:'Action'},{name:'Fantasy'}], season:'Spring', year:2019, duration:'24 min per ep', rating:'R'},
+  {mal_id:52991, title:'Sousou no Frieren', title_japanese:'葬送のフリーレン', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg'}}, score:9.3, scored_by:900000, type:'TV', episodes:28, status:'Finished Airing', synopsis:'After the party of heroes defeats the Demon King, the elven mage Frieren reflects on the fleeting nature of life...', genres:[{name:'Adventure'},{name:'Drama'},{name:'Fantasy'}], season:'Fall', year:2023, duration:'24 min per ep', rating:'PG-13'},
+  {mal_id:21, title:'ONE PIECE', title_japanese:'ワンピース', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/6/73245l.jpg'}}, score:8.72, scored_by:1200000, type:'TV', episodes:1100, status:'Currently Airing', synopsis:'Monkey D. Luffy sails the Grand Line to find the legendary One Piece treasure.', genres:[{name:'Action'},{name:'Adventure'}], season:'Spring', year:1999, duration:'24 min per ep', rating:'PG-13'},
+];
+
+/* ---------- State ---------- */
+let state = {
+  heroList: [], heroIndex: 0, heroTimer: null,
+  browse: [], browsePage: 1, browseTotal: 0,
+  genre: 'all', searchQuery: '',
+  current: null, currentEps: [], currentEp: 1,
+  myList: JSON.parse(localStorage.getItem('aniwave_mylist') || '[]'),
+  continueWatching: JSON.parse(localStorage.getItem('aniwave_continue') || '[]'),
+  playing: false, progress: 0, progressTimer: null, duration: 1440,
+  cache: {}
+};
+
+/* ---------- Helpers ---------- */
+const img = a => a?.images?.jpg?.large_image_url || a?.images?.jpg?.image_url || 'https://picsum.photos/seed/'+(a?.mal_id||1)+'/400/600';
+const fmtNum = n => n ? (n>=1e6 ? (n/1e6).toFixed(1)+'M' : n>=1e3 ? (n/1e3).toFixed(1)+'K' : n) : '—';
+const esc = s => (s||'').replace(/</g,'&lt;');
+function saveList(){ localStorage.setItem('aniwave_mylist', JSON.stringify(state.myList)); updateListBadge(); }
+function saveContinue(){ localStorage.setItem('aniwave_continue', JSON.stringify(state.continueWatching)); }
+function updateListBadge(){ $('#myListCount').textContent = state.myList.length; }
+function inList(id){ return state.myList.some(x=>x.mal_id===id); }
+
+async function apiFetch(path, useCache=true){
+  if(useCache && state.cache[path]) return state.cache[path];
+  try{
+    const r = await fetch(API+path, {headers:{'Accept':'application/json'}});
+    if(!r.ok) throw new Error('API '+r.status);
+    const j = await r.json();
+    if(useCache) state.cache[path]=j;
+    return j;
+  }catch(e){
+    console.warn('API fallback for', path, e.message);
+    return null;
+  }
+}
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+
+/* ---------- Toast ---------- */
+function showToast(msg, type='info'){
+  const t = document.createElement('div');
+  t.className = 'toast '+type; t.textContent = msg;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),300); }, 3200);
+}
+
+/* ---------- Header ---------- */
+window.addEventListener('scroll', ()=>{
+  $('#header').classList.toggle('scrolled', scrollY>30);
+  const h = document.documentElement;
+  $('#topProgress').style.width = (scrollY/(h.scrollHeight-innerHeight)*100)+'%';
+});
+function toggleMobileMenu(){ const m=$('#mobileMenu'); m.style.display = m.style.display==='none'?'flex':'none'; }
+function setNav(name, e){
+  if(e) e.preventDefault();
+  $$('.nav-link').forEach(a=>a.classList.toggle('active', a.dataset.nav===name));
+  $$('.bottom-nav a').forEach(a=>a.classList.remove('active'));
+  $('#mobileMenu').style.display='none';
+  if(name==='home') scrollTo({top:0,behavior:'smooth'});
+  else document.getElementById(name)?.scrollIntoView({behavior:'smooth'});
+}
+function goHome(e){ e.preventDefault(); setNav('home',e); }
+function focusSearch(e){ e.preventDefault(); $('#searchInput').focus(); $('#searchInput').scrollIntoView({behavior:'smooth',block:'center'}); }
+
+/* ---------- Hero ---------- */
+function renderHero(){
+  const a = state.heroList[state.heroIndex];
+  if(!a) return;
+  const bg = $('#heroBg');
+  bg.style.opacity = 0;
+  const pre = new Image();
+  pre.onload = ()=>{ bg.style.backgroundImage = `url(${img(a)})`; bg.style.opacity = 1; };
+  pre.src = img(a);
+  $('#heroPoster').src = img(a);
+  $('#heroTitle').textContent = a.title;
+  $('#heroDesc').textContent = a.synopsis || 'No synopsis available.';
+  $('#heroBadges').innerHTML = `
+    <span class="badge hot">${state.heroIndex===0?'🔥 #1 Trending':'✨ Featured'}</span>
+    <span class="badge score">★ ${a.score||'N/A'}</span>
+    <span class="badge glass">${a.type||'TV'}</span>
+    <span class="badge glass">${a.status||''}</span>`;
+  $('#heroMeta').innerHTML = `
+    <span class="star">★ ${a.score||'—'}</span>
+    <span>${a.year||''}</span><span>•</span><span>${a.episodes||'?'} Episodes</span><span>•</span>
+    <span>${(a.genres||[]).map(g=>g.name).slice(0,3).join(' · ')}</span>`;
+  $('#heroStats').innerHTML = `
+    <div><strong>${fmtNum(a.scored_by)}</strong>Members</div>
+    <div><strong>${a.duration||'24 min'}</strong>Per Episode</div>
+    <div><strong>${a.rating||'PG-13'}</strong>Rating</div>`;
+  $('#heroDots').innerHTML = state.heroList.map((_,i)=>`<button class="${i===state.heroIndex?'active':''}" onclick="goHero(${i})" aria-label="slide ${i+1}"></button>`).join('');
+  updateHeroListBtn();
+}
+function goHero(i){ state.heroIndex = i; renderHero(); restartHeroTimer(); }
+function heroNav(d){ state.heroIndex = (state.heroIndex + d + state.heroList.length) % state.heroList.length; renderHero(); restartHeroTimer(); }
+function restartHeroTimer(){ clearInterval(state.heroTimer); state.heroTimer = setInterval(()=>heroNav(1), 6000); }
+function updateHeroListBtn(){
+  const a = state.heroList[state.heroIndex];
+  if(!a) return;
+  const inL = inList(a.mal_id);
+  $('#heroListIcon').textContent = inL ? '✓' : '＋';
+  $('#heroListText').textContent = inL ? 'In My List' : 'My List';
+  $('#heroListBtn').classList.toggle('in-list', inL);
+}
+function playHero(){ const a = state.heroList[state.heroIndex]; if(a) openDetail(a.mal_id, true); }
+function toggleHeroList(){ const a = state.heroList[state.heroIndex]; if(a) toggleMyList(a); }
+
+/* ---------- Cards ---------- */
+function cardHTML(a, rank=null){
+  const inL = inList(a.mal_id);
+  const cw = state.continueWatching.find(x=>x.mal_id===a.mal_id);
+  return `<article class="anime-card" onclick="openDetail(${a.mal_id})">
+    <div class="poster-wrap">
+      <img class="poster" src="${img(a)}" alt="${esc(a.title)}" loading="lazy" onerror="this.src='https://picsum.photos/seed/${a.mal_id}/400/600'">
+      ${rank!==null ? `<span class="card-rank">#${rank}</span>` : (a.score?`<span class="card-score">★ ${a.score}</span>`:'')}
+      ${a.type?`<span class="card-type">${a.type}</span>`:''}
+      <div class="card-overlay">
+        <span class="mini-play">▶</span>
+        <div class="ov-meta">${a.year||''} · ${a.episodes||'?'} eps<br>${(a.genres||[]).map(g=>g.name).slice(0,2).join(', ')}</div>
+      </div>
+    </div>
+    <h3 class="card-title">${esc(a.title)}</h3>
+    <p class="card-sub">${a.year||''} · ${a.type||''} ${inL?'· ❤️':''}</p>
+    ${cw?`<div class="card-progress"><i style="width:${cw.progress||30}%"></i></div><p class="card-sub">Ep ${cw.ep} · ${cw.progress||30}% watched</p>`:''}
+  </article>`;
+}
+function skeletonRow(n=8){ return Array.from({length:n},()=>'<div class="skeleton" style="flex:0 0 180px"></div>').join(''); }
+function renderRow(elId, list, withRank=false){
+  const el = document.getElementById(elId);
+  if(!list?.length){ el.innerHTML = '<p style="color:var(--muted);padding:20px">No anime found.</p>'; return; }
+  el.innerHTML = list.map((a,i)=>cardHTML(a, withRank?i+1:null)).join('');
+}
+function scrollRow(id, dir){ document.getElementById(id).scrollBy({left: dir*600, behavior:'smooth'}); }
+
+/* ---------- Loading data ---------- */
+async function loadAll(){
+  $('#trendingRow').innerHTML = skeletonRow();
+  $('#seasonalRow').innerHTML = skeletonRow();
+  $('#airingRow').innerHTML = skeletonRow();
+  $('#browseGrid').innerHTML = Array.from({length:12},()=>'<div class="skeleton"></div>').join('');
+
+  const [top, airing, seasonal] = await Promise.all([
+    apiFetch('/top/anime?limit=10'),
+    apiFetch('/top/anime?filter=airing&limit=10'),
+    apiFetch('/seasons/now?limit=10')
+  ]);
+
+  const topList = top?.data?.length ? top.data : FALLBACK;
+  const airList = airing?.data?.length ? airing.data : FALLBACK.slice(4);
+  const seaList = seasonal?.data?.length ? seasonal.data : FALLBACK.slice(2,10);
+
+  state.heroList = topList.slice(0,5);
+  renderHero(); restartHeroTimer();
+
+  renderRow('trendingRow', topList, true);
+  renderRow('seasonalRow', seaList);
+  renderRow('airingRow', airList);
+
+  const now = new Date();
+  const seasons = ['Winter','Spring','Summer','Fall'];
+  $('#seasonLabel').textContent = seasons[Math.floor(now.getMonth()/3)%4] + ' ' + now.getFullYear();
+  $('#statAnime').textContent = fmtNum(28000);
+
+  await loadBrowse();
+  renderContinue();
+  updateListBadge();
+}
+
+async function loadBrowse(reset=false){
+  if(reset){ state.browsePage = 1; state.browse = []; }
+  const grid = $('#browseGrid');
+  if(reset) grid.innerHTML = Array.from({length:12},()=>'<div class="skeleton"></div>').join('');
+  $('#loadMoreBtn').disabled = true; $('#loadMoreBtn').textContent = 'Loading...';
+
+  const sort = $('#sortSelect').value, type = $('#typeSelect').value;
+  let path = `/anime?limit=24&page=${state.browsePage}&order_by=${sort}&sort=desc&sfw=true`;
+  if(state.genre!=='all') path += `&genres=${state.genre}`;
+  if(type) path += `&type=${type}`;
+  if(state.searchQuery) path += `&q=${encodeURIComponent(state.searchQuery)}`;
+
+  const j = await apiFetch(path, false);
+  let data = j?.data;
+  if(!data?.length){
+    // fallback filtering
+    let f = FALLBACK;
+    if(state.searchQuery) f = f.filter(a=>a.title.toLowerCase().includes(state.searchQuery.toLowerCase()));
+    if(state.genre!=='all'){
+      const gmap = {'1':'Action','2':'Adventure','4':'Comedy','8':'Drama','10':'Fantasy','14':'Horror','22':'Romance','24':'Sci-Fi','30':'Sports','37':'Supernatural','41':'Thriller','46':'Award Winning'};
+      f = f.filter(a=>(a.genres||[]).some(g=>g.name===gmap[state.genre]));
+    }
+    data = f;
+    state.browseTotal = f.length;
+    if(reset) state.browse = data; else state.browse = state.browse.concat(data);
+  } else {
+    state.browseTotal = j.pagination?.items?.total || data.length;
+    state.browse = state.browse.concat(data);
+  }
+
+  grid.innerHTML = state.browse.map(a=>cardHTML(a)).join('') || '<p style="grid-column:1/-1;color:var(--muted);text-align:center;padding:40px">No results. Try another search or genre.</p>';
+  $('#gridInfo').textContent = `Showing ${state.browse.length} of ${fmtNum(state.browseTotal)} titles`;
+  $('#loadMoreBtn').disabled = false; $('#loadMoreBtn').textContent = 'Load More Anime';
+  $('#browseTitle').textContent = state.searchQuery ? `Results for "${state.searchQuery}"` : 'Browse Anime';
+}
+function loadMore(){ state.browsePage++; loadBrowse(); }
+function applySort(){ loadBrowse(true); }
+function filterGenre(g, el){
+  state.genre = g;
+  $$('.genre-chip').forEach(c=>c.classList.toggle('active', c===el));
+  loadBrowse(true);
+  document.getElementById('browse').scrollIntoView({behavior:'smooth'});
+}
+
+/* ---------- Search ---------- */
+let searchTimer;
+$('#searchInput').addEventListener('input', e=>{
+  const q = e.target.value.trim();
+  $('#searchClear').style.display = q ? 'block' : 'none';
+  clearTimeout(searchTimer);
+  if(!q){ $('#searchDropdown').style.display='none'; return; }
+  searchTimer = setTimeout(async ()=>{
+    const j = await apiFetch(`/anime?q=${encodeURIComponent(q)}&limit=6&order_by=members&sort=desc&sfw=true`, false);
+    let data = j?.data || FALLBACK.filter(a=>a.title.toLowerCase().includes(q.toLowerCase())).slice(0,6);
+    const dd = $('#searchDropdown');
+    dd.innerHTML = data.map(a=>`<div class="sd-item" onclick="openDetail(${a.mal_id});document.getElementById('searchDropdown').style.display='none'">
+      <img src="${img(a)}" alt=""><div><b>${esc(a.title)}</b><span>★ ${a.score||'—'} · ${a.type||''} · ${a.year||''}</span></div></div>`).join('') || '<div style="padding:14px;color:var(--muted);font-size:13px">No results</div>';
+    dd.style.display = 'block';
+  }, 350);
+});
+$('#searchInput').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){
+    state.searchQuery = e.target.value.trim();
+    $('#searchDropdown').style.display='none';
+    loadBrowse(true);
+    document.getElementById('browse').scrollIntoView({behavior:'smooth'});
+  }
+});
+$('#searchClear').addEventListener('click', ()=>{
+  $('#searchInput').value=''; state.searchQuery=''; $('#searchClear').style.display='none'; loadBrowse(true);
+});
+document.addEventListener('click', e=>{
+  if(!e.target.closest('#searchBox')) $('#searchDropdown').style.display='none';
+});
+
+/* ---------- Detail ---------- */
+async function openDetail(id, autoplay=false){
+  const modal = $('#detailModal');
+  modal.style.display = 'block'; document.body.style.overflow='hidden';
+  modal.scrollTop = 0;
+  $('#modalTitle').textContent = 'Loading...';
+  $('#modalSynopsis').textContent = 'Loading details...';
+  $('#episodesList').innerHTML = '<div class="skeleton" style="height:44px"></div>'.repeat(4);
+
+  let a = state.cache['/anime/'+id]?.data;
+  if(!a){
+    const j = await apiFetch('/anime/'+id);
+    a = j?.data || FALLBACK.find(x=>x.mal_id===id) || FALLBACK[0];
+  }
+  state.current = a;
+
+  $('#modalBackdrop').src = img(a);
+  $('#modalPoster').src = img(a);
+  $('#modalTitle').textContent = a.title;
+  $('#modalJp').textContent = a.title_japanese || '';
+  $('#modalSynopsis').textContent = a.synopsis || 'No synopsis available.';
+  $('#modalBadges').innerHTML = `<span class="badge score">★ ${a.score||'N/A'}</span><span class="badge glass">${a.type||'TV'}</span><span class="badge glass">${a.status||''}</span>${a.season?`<span class="badge glass">${a.season} ${a.year||''}</span>`:''}`;
+  $('#modalMeta').innerHTML = `<span>★ ${a.score||'—'} (${fmtNum(a.scored_by)})</span><span>•</span><span>${a.year||''}</span><span>•</span><span>${a.episodes||'?'} Episodes</span><span>•</span><span>${a.duration||'24 min'}</span><span>•</span><span>${a.rating||'PG-13'}</span>`;
+  $('#modalInfoGrid').innerHTML = `
+    <div><span>Score</span><strong>★ ${a.score||'—'}</strong></div>
+    <div><span>Rank</span><strong>#${a.rank||'—'}</strong></div>
+    <div><span>Popularity</span><strong>#${a.popularity||'—'}</strong></div>
+    <div><span>Members</span><strong>${fmtNum(a.members||a.scored_by)}</strong></div>
+    <div><span>Studio</span><strong>${(a.studios||[]).map(s=>s.name).join(', ')||'—'}</strong></div>
+    <div><span>Source</span><strong>${a.source||'—'}</strong></div>`;
+  $('#modalDetails').innerHTML = `
+    <div class="detail-row"><span>Type</span><b>${a.type||'—'}</b></div>
+    <div class="detail-row"><span>Status</span><b>${a.status||'—'}</b></div>
+    <div class="detail-row"><span>Aired</span><b>${a.aired?.string||a.year||'—'}</b></div>
+    <div class="detail-row"><span>Duration</span><b>${a.duration||'—'}</b></div>
+    <div class="detail-row"><span>Rating</span><b>${a.rating||'—'}</b></div>
+    <div class="detail-row"><span>Season</span><b>${a.season||'—'} ${a.year||''}</b></div>`;
+  $('#modalGenres').innerHTML = (a.genres||[]).map(g=>`<span>${g.name}</span>`).join('') || '<span>—</span>';
+
+  const inL = inList(a.mal_id);
+  $('#modalListBtn').textContent = inL ? '✓ In My List' : '＋ My List';
+  $('#modalListBtn').classList.toggle('in-list', inL);
+  $('#modalListBtn').onclick = ()=>{ toggleMyList(a); $('#modalListBtn').textContent = inList(a.mal_id)?'✓ In My List':'＋ My List'; };
+  $('#modalPlayBtn').onclick = ()=> openPlayer(a, 1);
+  $('#modalTrailerBtn').onclick = ()=>{
+    const yt = a.trailer?.youtube_id;
+    if(yt) window.open('https://www.youtube.com/watch?v='+yt,'_blank');
+    else showToast('🎬 No trailer available for this title','info');
+  };
+
+  // Episodes
+  const epsJ = await apiFetch(`/anime/${id}/episodes?limit=100`);
+  let eps = epsJ?.data;
+  if(!eps?.length){
+    const total = Math.min(a.episodes||12, 24);
+    eps = Array.from({length:total},(_,i)=>({mal_id:i+1, episode:i+1, title:'Episode '+(i+1), aired:a.aired?.from||null}));
+  }
+  state.currentEps = eps;
+  $('#epCount').textContent = `(${eps.length} episodes)`;
+  $('#episodesList').innerHTML = eps.map(ep=>`<button class="ep-btn" onclick="openPlayer(state.current, ${ep.episode})">
+    <span class="ep-num">${ep.episode}</span><span><b>Ep ${ep.episode}</b><small>${esc(ep.title||'')}</small></span></button>`).join('');
+
+  // Related
+  const recJ = await apiFetch(`/anime/${id}/recommendations?limit=8`);
+  let related = recJ?.data?.map(r=>r.entry) || FALLBACK.filter(x=>x.mal_id!==id).slice(0,8);
+  $('#relatedRow').innerHTML = related.map(r=>cardHTML({mal_id:r.mal_id, title:r.title, images:{jpg:{large_image_url:r.images?.jpg?.image_url||''}}, score:r.score||'', type:'', year:'', genres:[]})).join('');
+
+  if(autoplay) setTimeout(()=>openPlayer(a,1), 400);
+}
+function closeDetail(){ $('#detailModal').style.display='none'; document.body.style.overflow=''; }
+
+/* ---------- My List ---------- */
+function toggleMyList(a){
+  const i = state.myList.findIndex(x=>x.mal_id===a.mal_id);
+  if(i>=0){ state.myList.splice(i,1); showToast('Removed from My List','info'); }
+  else { state.myList.unshift({mal_id:a.mal_id, title:a.title, image:img(a), score:a.score, type:a.type, year:a.year}); showToast('❤️ Added to My List!','success'); }
+  saveList(); updateHeroListBtn();
+  // refresh visible cards lightly
+  loadBrowse(true);
+}
+function openMyList(e){ if(e) e.preventDefault(); renderMyList(); $('#drawerOverlay').style.display='block'; document.body.style.overflow='hidden'; }
+function closeMyList(){ $('#drawerOverlay').style.display='none'; document.body.style.overflow=''; }
+function renderMyList(){
+  const body = $('#myListBody');
+  if(!state.myList.length){ body.innerHTML = '<div class="empty-state"><div class="big">🍿</div><p>Your list is empty.<br>Add anime with the + My List button!</p></div>'; return; }
+  body.innerHTML = state.myList.map(item=>`<div class="my-item" onclick="closeMyList();openDetail(${item.mal_id})">
+    <img src="${item.image}" alt=""><div><b>${esc(item.title)}</b><span>★ ${item.score||'—'} · ${item.type||''} · ${item.year||''}</span></div>
+    <button class="my-remove" onclick="event.stopPropagation();removeFromList(${item.mal_id})">✕</button></div>`).join('');
+}
+function removeFromList(id){ state.myList = state.myList.filter(x=>x.mal_id!==id); saveList(); renderMyList(); showToast('Removed from My List','info'); }
+function clearMyList(){ state.myList=[]; saveList(); renderMyList(); showToast('List cleared','info'); }
+
+/* ---------- Continue Watching ---------- */
+function renderContinue(){
+  const sec = $('#continueSection');
+  if(!state.continueWatching.length){ sec.style.display='none'; return; }
+  sec.style.display='block';
+  $('#continueRow').innerHTML = state.continueWatching.map(c=>`<article class="anime-card" onclick="openDetail(${c.mal_id})">
+    <div class="poster-wrap"><img class="poster" src="${c.image}" alt="">
+    <div class="card-overlay" style="opacity:1"><span class="mini-play">▶</span></div></div>
+    <h3 class="card-title">${esc(c.title)}</h3><p class="card-sub">Ep ${c.ep} · ${c.progress}% watched</p>
+    <div class="card-progress"><i style="width:${c.progress}%"></i></div></article>`).join('');
+}
+function clearContinue(){ state.continueWatching=[]; saveContinue(); renderContinue(); showToast('Continue watching cleared','info'); }
+function saveProgress(){
+  if(!state.current) return;
+  const pct = Math.round(state.progress/state.duration*100);
+  const existing = state.continueWatching.find(x=>x.mal_id===state.current.mal_id);
+  const entry = {mal_id:state.current.mal_id, title:state.current.title, image:img(state.current), ep:state.currentEp, progress:Math.max(pct,5)};
+  if(existing) Object.assign(existing, entry); else state.continueWatching.unshift(entry);
+  state.continueWatching = state.continueWatching.slice(0,12);
+  saveContinue(); renderContinue();
+}
+
+/* ---------- Player ---------- */
+function openPlayer(a, ep=1){
+  state.current = a; state.currentEp = ep;
+  state.progress = 0; state.playing = false;
+  $('#playerOverlay').style.display='flex'; document.body.style.overflow='hidden';
+  $('#playerTitle').textContent = a.title;
+  $('#playerEpLabel').textContent = 'Episode '+ep+' · '+(a.type||'TV');
+  $('#playerBackdrop').src = img(a);
+  $('#playerStage').classList.remove('playing');
+  $('#playerCenter').style.display='flex';
+  $('#bigPlayBtn').textContent = '▶';
+  $('#playerHint').textContent = 'Click play to start streaming';
+  renderPlayerEps();
+  updatePlayerUI();
+  // auto start after short delay for demo feel
+  setTimeout(()=>{ if($('#playerOverlay').style.display!=='none') togglePlay(true); }, 600);
+}
+function renderPlayerEps(){
+  const eps = state.currentEps.length ? state.currentEps : Array.from({length:Math.min(state.current?.episodes||12,24)},(_,i)=>({episode:i+1,title:'Episode '+(i+1)}));
+  $('#playerEps').innerHTML = eps.map(ep=>`<button class="ep-btn ${ep.episode===state.currentEp?'playing':''}" onclick="switchEp(${ep.episode})">
+    <span class="ep-num">${ep.episode}</span><span><b>Ep ${ep.episode}</b><small>${esc(ep.title||'')}</small></span></button>`).join('');
+}
+function switchEp(ep){ state.currentEp = ep; state.progress = 0; $('#playerEpLabel').textContent = 'Episode '+ep; renderPlayerEps(); updatePlayerUI(); if(!state.playing) togglePlay(true); showToast('▶ Now playing Episode '+ep,'success'); }
+function nextEp(){ const max = state.currentEps.length||state.current?.episodes||24; if(state.currentEp<max) switchEp(state.currentEp+1); else showToast('🎉 You finished all episodes!','success'); }
+function prevEp(){ if(state.currentEp>1) switchEp(state.currentEp-1); }
+function togglePlay(force){
+  state.playing = force===true ? true : !state.playing;
+  $('#playerStage').classList.toggle('playing', state.playing);
+  $('#playerCenter').style.display = state.playing ? 'none' : 'flex';
+  $('#bigPlayBtn').textContent = state.playing ? '❚❚' : '▶';
+  $('#playPauseBtn').textContent = state.playing ? '❚❚' : '▶';
+  $('#playerHint').textContent = state.playing ? 'Now Streaming in HD' : 'Paused';
+  clearInterval(state.progressTimer);
+  if(state.playing){
+    state.progressTimer = setInterval(()=>{
+      state.progress += 1;
+      if(state.progress>=state.duration){ state.progress=state.duration; togglePlay(); saveProgress(); showToast('✅ Episode finished!','success'); }
+      updatePlayerUI();
+      if(state.progress%15===0) saveProgress();
+    }, 1000);
+  } else saveProgress();
+}
+function updatePlayerUI(){
+  const pct = state.progress/state.duration*100;
+  $('#progressBar').style.width = pct+'%';
+  $('#progressKnob').style.left = pct+'%';
+  const f = s => String(Math.floor(s/60)).padStart(2,'0')+':'+String(Math.floor(s%60)).padStart(2,'0');
+  $('#timeLabel').textContent = f(state.progress)+' / '+f(state.duration);
+}
+function seek(e){
+  const r = e.currentTarget.getBoundingClientRect();
+  const ratio = (e.clientX - r.left)/r.width;
+  state.progress = Math.floor(ratio*state.duration);
+  updatePlayerUI();
+}
+function skip(s){ state.progress = Math.max(0, Math.min(state.duration, state.progress+s)); updatePlayerUI(); }
+function toggleFullscreen(){
+  const el = $('#playerStage');
+  if(document.fullscreenElement) document.exitFullscreen();
+  else el.requestFullscreen?.();
+}
+function closePlayer(){ togglePlay(false); clearInterval(state.progressTimer); $('#playerOverlay').style.display='none'; document.body.style.overflow=''; saveProgress(); }
+
+/* ---------- Keyboard ---------- */
+document.addEventListener('keydown', e=>{
+  if(e.key==='Escape'){ closeDetail(); closeMyList(); if($('#playerOverlay').style.display!=='none') closePlayer(); }
+  if($('#playerOverlay').style.display!=='none'){
+    if(e.key===' '){ e.preventDefault(); togglePlay(); }
+    if(e.key==='ArrowRight') skip(10);
+    if(e.key==='ArrowLeft') skip(-10);
+  }
+});
+
+/* ---------- PWA ---------- */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferredPrompt=e; $('#installBanner').style.display='flex'; });
+function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; $('#installBanner').style.display='none'; }); } else showToast('📱 Use browser menu → Add to Home Screen','info'); }
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+
+/* ---------- Init ---------- */
+loadAll();
+setInterval(()=>{ if(!document.hidden) loadAll(); }, 5*60*1000); // refresh every 5 min
