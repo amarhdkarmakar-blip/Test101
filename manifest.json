@@ -1,14 +1,14 @@
 {
-  "name": "AniWave — Anime Streaming",
+  "name": "AniWave — Anime Discovery",
   "short_name": "AniWave",
-  "description": "Stream anime anywhere in HD. Subbed & dubbed.",
+  "description": "Discover anime, explore episodes, and save your favorites.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#0a0a14",
-  "theme_color": "#0a0a14",
+  "background_color": "#080a13",
+  "theme_color": "#080a13",
   "orientation": "portrait",
   "icons": [
-    { "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff2e63'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial Black'>A</text></svg>", "sizes": "192x192", "type": "image/svg+xml" },
-    { "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%238b5cf6'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial Black'>A</text></svg>", "sizes": "512x512", "type": "image/svg+xml" }
+    { "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b5f36a'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%2310190c' font-family='Arial Black'>A</text></svg>", "sizes": "192x192", "type": "image/svg+xml" },
+    { "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b5f36a'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%2310190c' font-family='Arial Black'>A</text></svg>", "sizes": "512x512", "type": "image/svg+xml" }
   ]
 }

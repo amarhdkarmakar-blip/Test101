@@ -7,7 +7,7 @@
 <meta name="description" content="Discover trending, popular and seasonal anime with AniWave.">
 <meta name="theme-color" content="#080a13">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23ff2e63'/><stop offset='100%25' stop-color='%238b5cf6'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23g)'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial Black'>A</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23b5f36a'/><stop offset='100%25' stop-color='%2375dbb4'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23g)'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='%2310190c' font-family='Arial Black'>A</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -38,18 +38,11 @@
     <div class="header-actions">
       <div class="search-box" id="searchBox">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <input id="searchInput" type="text" placeholder="Search anime..." autocomplete="off">
-        <button id="searchClear" class="search-clear" style="display:none">✕</button>
+        <input id="searchInput" aria-label="Search anime" type="search" placeholder="Search anime..." autocomplete="off">
+        <button id="searchClear" aria-label="Clear search" class="search-clear" style="display:none">✕</button>
         <div id="searchDropdown" class="search-dropdown" style="display:none"></div>
       </div>
-      <button class="icon-btn" id="notifBtn" onclick="showToast('Notifications are not available yet','info')">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-        <span class="dot"></span>
-      </button>
-      <button class="avatar-btn" onclick="showToast('Browsing as guest','info')">
-        <img src="https://i.pravatar.cc/64?img=12" alt="avatar">
-      </button>
-      <button class="menu-btn" id="menuBtn" onclick="toggleMobileMenu()">☰</button>
+      <button class="menu-btn" id="menuBtn" aria-label="Open navigation menu" onclick="toggleMobileMenu()">☰</button>
     </div>
   </div>
   <div class="mobile-menu" id="mobileMenu" style="display:none">
@@ -91,8 +84,8 @@
     </div>
   </div>
   <div class="hero-dots" id="heroDots"></div>
-  <button class="hero-arrow prev" onclick="heroNav(-1)">‹</button>
-  <button class="hero-arrow next" onclick="heroNav(1)">›</button>
+  <button class="hero-arrow prev" aria-label="Previous featured title" onclick="heroNav(-1)">‹</button>
+  <button class="hero-arrow next" aria-label="Next featured title" onclick="heroNav(1)">›</button>
 </section>
 
 <!-- GENRE BAR -->
@@ -130,8 +123,8 @@
     <div class="section-head">
       <div class="section-heading"><span class="section-kicker">THE COMMUNITY PICKS</span><h2>Trending now</h2><p>The titles everyone is talking about.</p></div>
       <div class="section-nav">
-        <button onclick="scrollRow('trendingRow',-1)">‹</button>
-        <button onclick="scrollRow('trendingRow',1)">›</button>
+        <button aria-label="Scroll trending left" onclick="scrollRow('trendingRow',-1)">‹</button>
+        <button aria-label="Scroll trending right" onclick="scrollRow('trendingRow',1)">›</button>
       </div>
     </div>
     <div class="row-scroll" id="trendingRow"></div>
@@ -143,8 +136,8 @@
       <div class="section-heading"><span class="section-kicker">FRESH FROM JAPAN</span><h2>This season</h2><p>Discover what’s new and noteworthy.</p></div>
       <span class="section-sub" id="seasonLabel"></span>
       <div class="section-nav">
-        <button onclick="scrollRow('seasonalRow',-1)">‹</button>
-        <button onclick="scrollRow('seasonalRow',1)">›</button>
+        <button aria-label="Scroll seasonal left" onclick="scrollRow('seasonalRow',-1)">‹</button>
+        <button aria-label="Scroll seasonal right" onclick="scrollRow('seasonalRow',1)">›</button>
       </div>
     </div>
     <div class="row-scroll" id="seasonalRow"></div>
@@ -155,8 +148,8 @@
     <div class="section-head">
       <div class="section-heading"><span class="section-kicker">ON THE RADAR</span><h2>Top airing</h2><p>Keep up with the series airing right now.</p></div>
       <div class="section-nav">
-        <button onclick="scrollRow('airingRow',-1)">‹</button>
-        <button onclick="scrollRow('airingRow',1)">›</button>
+        <button aria-label="Scroll top airing left" onclick="scrollRow('airingRow',-1)">‹</button>
+        <button aria-label="Scroll top airing right" onclick="scrollRow('airingRow',1)">›</button>
       </div>
     </div>
     <div class="row-scroll" id="airingRow"></div>
@@ -167,13 +160,13 @@
     <div class="section-head wrap">
       <div class="section-heading"><span class="section-kicker">FIND YOUR NEXT FAVORITE</span><h2 id="browseTitle">Browse Anime</h2><p>Explore the catalogue, your way.</p></div>
       <div class="browse-controls">
-        <select id="sortSelect" onchange="applySort()">
+        <select aria-label="Sort anime" id="sortSelect" onchange="applySort()">
           <option value="members">Most Popular</option>
           <option value="score">Highest Rated</option>
           <option value="title">A – Z</option>
           <option value="start_date">Newest</option>
         </select>
-        <select id="typeSelect" onchange="applySort()">
+        <select aria-label="Filter by type" id="typeSelect" onchange="applySort()">
           <option value="">All Types</option>
           <option value="TV">TV Series</option>
           <option value="Movie">Movies</option>
@@ -211,17 +204,9 @@
       <h4>Browse</h4>
       <a href="#trending">Trending</a><a href="#seasonal">Seasonal</a><a href="#browse">All Anime</a><a href="#" onclick="openMyList(event)">My List</a>
     </div>
-    <div class="footer-links">
-      <h4>Help</h4>
-      <a href="#" onclick="showToast('📧 support@aniwave.example','info');return false">Contact</a>
-      <a href="#" onclick="showToast('❓ FAQ coming soon','info');return false">FAQ</a>
-      <a href="#" onclick="showToast('📱 Download the AniWave app','info');return false">Get the App</a>
-    </div>
-    <div class="footer-links">
-      <h4>Legal</h4>
-      <a href="#" onclick="showToast('📄 Terms of Service','info');return false">Terms</a>
-      <a href="#" onclick="showToast('🔒 Privacy Policy','info');return false">Privacy</a>
-      <a href="#" onclick="showToast('© 2026 AniWave','info');return false">Copyright</a>
+    <div class="footer-links footer-about">
+      <h4>About AniWave</h4>
+      <p>Made for discovering your next favorite story. Catalogue information is provided by Jikan and MyAnimeList.</p>
     </div>
   </div>
   <div class="footer-bottom">© 2026 AniWave — Made for anime fans, by anime fans. Data via Jikan / MyAnimeList API.</div>
@@ -233,13 +218,12 @@
   <a href="#browse" onclick="setNav('browse',event)"><span>▦</span>Browse</a>
   <a href="#" onclick="focusSearch(event)"><span>⌕</span>Search</a>
   <a href="#" onclick="openMyList(event)"><span>♡</span>My List</a>
-  <a href="#" onclick="showToast('👤 Profile — Guest User','info')"><span>○</span>Profile</a>
 </nav>
 
 <!-- DETAIL MODAL -->
 <div class="modal-overlay" id="detailModal" style="display:none" onclick="if(event.target===this)closeDetail()">
   <div class="modal-card">
-    <button class="modal-close" onclick="closeDetail()">✕</button>
+    <button class="modal-close" aria-label="Close details" onclick="closeDetail()">✕</button>
     <div class="modal-hero" id="modalHero">
       <img id="modalBackdrop" src="" alt="">
       <div class="modal-hero-grad"></div>
@@ -305,8 +289,6 @@
         <button onclick="skip(10)">+10s</button>
         <span class="time-label" id="timeLabel">00:00 / 24:00</span>
         <div class="spacer"></div>
-        <button onclick="showToast('🔊 Volume 80%','info')">🔊</button>
-        <button onclick="showToast('💬 Subtitles: English','info')">CC</button>
         <button onclick="toggleFullscreen()">⛶</button>
       </div>
     </div>
@@ -328,7 +310,7 @@
   <div class="drawer">
     <div class="drawer-head">
       <h3>My List</h3>
-      <button class="modal-close" onclick="closeMyList()">✕</button>
+      <button class="modal-close" aria-label="Close my list" onclick="closeMyList()">✕</button>
     </div>
     <div class="drawer-body" id="myListBody"></div>
     <div class="drawer-foot">
@@ -339,7 +321,7 @@
 </div>
 
 <!-- TOASTS -->
-<div id="toasts"></div>
+<div id="toasts" aria-live="polite"></div>
 
 <!-- INSTALL BANNER -->
 <div id="installBanner" style="display:none">

@@ -150,7 +150,7 @@ function renderHero(){
 }
 function goHero(i){ state.heroIndex = i; renderHero(); restartHeroTimer(); }
 function heroNav(d){ if (!state.heroList.length) return; state.heroIndex = (state.heroIndex + d + state.heroList.length) % state.heroList.length; renderHero(); restartHeroTimer(); }
-function restartHeroTimer(){ clearInterval(state.heroTimer); state.heroTimer = setInterval(()=>heroNav(1), 6000); }
+function restartHeroTimer(){ clearInterval(state.heroTimer); if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) state.heroTimer = setInterval(()=>heroNav(1), 10000); }
 function updateHeroListBtn(){
   const a = state.heroList[state.heroIndex];
   if(!a) return;
@@ -166,7 +166,7 @@ function toggleHeroList(){ const a = state.heroList[state.heroIndex]; if(a) togg
 function cardHTML(a, rank=null){
   const inL = inList(a.mal_id);
   const cw = state.continueWatching.find(x=>x.mal_id===a.mal_id);
-  return `<article class="anime-card" onclick="openDetail(${a.mal_id})">
+  return `<article class="anime-card" tabindex="0" role="button" aria-label="View details for ${esc(a.title)}" onclick="openDetail(${a.mal_id})">
     <div class="poster-wrap">
       <img class="poster" src="${img(a)}" alt="${esc(a.title)}" loading="lazy" onerror="this.src='https://picsum.photos/seed/${a.mal_id}/400/600'">
       ${rank!==null ? `<span class="card-rank">#${rank}</span>` : (a.score?`<span class="card-score">★ ${a.score}</span>`:'')}
@@ -431,7 +431,7 @@ function renderContinue(){
   const sec = $('#continueSection');
   if(!state.continueWatching.length){ sec.style.display='none'; return; }
   sec.style.display='block';
-  $('#continueRow').innerHTML = state.continueWatching.map(c=>`<article class="anime-card" onclick="openDetail(${c.mal_id})">
+  $('#continueRow').innerHTML = state.continueWatching.map(c=>`<article class="anime-card" tabindex="0" role="button" aria-label="View details for ${esc(c.title)}" onclick="openDetail(${c.mal_id})">
     <div class="poster-wrap"><img class="poster" src="${c.image}" alt="">
     <div class="card-overlay" style="opacity:1"><span class="mini-play">▶</span></div></div>
     <h3 class="card-title">${esc(c.title)}</h3><p class="card-sub">Ep ${c.ep} · ${c.progress}% watched</p>
@@ -512,6 +512,7 @@ function closePlayer(){ if(state.playing) togglePlay(); clearInterval(state.prog
 
 /* ---------- Keyboard ---------- */
 document.addEventListener('keydown', e=>{
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.anime-card[role=button]')) { e.preventDefault(); e.target.click(); }
   if(e.key==='Escape'){ closeDetail(); closeMyList(); if($('#playerOverlay').style.display!=='none') closePlayer(); }
   if($('#playerOverlay').style.display!=='none'){
     if(e.key===' '){ e.preventDefault(); togglePlay(); }

@@ -393,3 +393,16 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media(max-width:1024px){.hero{width:calc(100% - 48px);padding-left:32px;padding-right:32px}.hero-content{padding:0}}
 @media(max-width:768px){.hero{width:calc(100% - 32px);margin-top:calc(var(--header-h) + 16px);min-height:570px;padding:55px 26px 75px;border-radius:18px}.hero-content{padding:0}.hero-title{font-size:clamp(38px,9vw,58px)}.hero-arrow{display:none}.genre-bar{padding-top:20px}.section-heading h2{font-size:25px}}
 @media(max-width:480px){.hero{min-height:540px;padding:40px 22px 70px}.hero-stats{gap:18px}.hero-desc{font-size:14px}.hero-actions{gap:8px}.btn-play,.btn-glass{padding:12px 15px}.genre-bar{padding-left:16px;padding-right:16px}}
+
+/* Finishing touches */
+.footer-inner{grid-template-columns:2fr 1fr 1.5fr;gap:48px;padding:56px 40px 40px}
+.footer-about p{max-width:280px;color:var(--muted);font-size:13px;line-height:1.7}
+.footer-bottom{margin:0 auto;text-align:left;padding:20px 40px}
+.modal-card{background:#111625;border-color:#343b50;border-radius:18px}
+.modal-close:hover{background:#b5f36a;color:#11190c}
+.btn-load{box-shadow:none}
+.anime-card:focus-visible{outline:2px solid #b5f36a;outline-offset:5px;border-radius:13px}
+.anime-card:focus-visible .card-overlay{opacity:1}
+.bottom-nav a.active span{filter:none}
+@media(max-width:768px){.footer-inner{grid-template-columns:1fr 1fr;gap:32px;padding:40px 20px}.footer-brand{grid-column:1 / -1}.footer-bottom{padding:20px}.footer-about p{max-width:none}}
+@media(max-width:480px){.footer-inner{grid-template-columns:1fr 1fr}.footer-brand{grid-column:1 / -1}}
