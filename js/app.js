@@ -16,8 +16,12 @@ const FALLBACK = [
   {mal_id:40748, title:'Jujutsu Kaisen', title_japanese:'呪術廻戦', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/1171/109222l.jpg'}}, score:8.6, scored_by:1800000, type:'TV', episodes:47, status:'Currently Airing', synopsis:'Yuji Itadori swallows a cursed talisman to save his friends and becomes host to a powerful curse...', genres:[{name:'Action'},{name:'Supernatural'}], season:'Fall', year:2020, duration:'24 min per ep', rating:'R'},
   {mal_id:38000, title:'Kimetsu no Yaiba', title_japanese:'鬼滅の刃', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/1286/99889l.jpg'}}, score:8.7, scored_by:1500000, type:'TV', episodes:55, status:'Currently Airing', synopsis:'Tanjiro Kamado becomes a demon slayer after his family is slaughtered and his sister turned into a demon...', genres:[{name:'Action'},{name:'Fantasy'}], season:'Spring', year:2019, duration:'24 min per ep', rating:'R'},
   {mal_id:52991, title:'Sousou no Frieren', title_japanese:'葬送のフリーレン', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/1015/138006l.jpg'}}, score:9.3, scored_by:900000, type:'TV', episodes:28, status:'Finished Airing', synopsis:'After the party of heroes defeats the Demon King, the elven mage Frieren reflects on the fleeting nature of life...', genres:[{name:'Adventure'},{name:'Drama'},{name:'Fantasy'}], season:'Fall', year:2023, duration:'24 min per ep', rating:'PG-13'},
-  {mal_id:21, title:'ONE PIECE', title_japanese:'ワンピース', images:{jpg:{large_image_url:'https://cdn.myanimelist.net/images/anime/6/73245l.jpg'}}, score:8.72, scored_by:1200000, type:'TV', episodes:1100, status:'Currently Airing', synopsis:'Monkey D. Luffy sails the Grand Line to find the legendary One Piece treasure.', genres:[{name:'Action'},{name:'Adventure'}], season:'Spring', year:1999, duration:'24 min per ep', rating:'PG-13'},
 ];
+
+function readStorage(key){
+  try { const value = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(value) ? value : []; }
+  catch { return []; }
+}
 
 /* ---------- State ---------- */
 let state = {
@@ -25,8 +29,8 @@ let state = {
   browse: [], browsePage: 1, browseTotal: 0,
   genre: 'all', searchQuery: '',
   current: null, currentEps: [], currentEp: 1,
-  myList: JSON.parse(localStorage.getItem('aniwave_mylist') || '[]'),
-  continueWatching: JSON.parse(localStorage.getItem('aniwave_continue') || '[]'),
+  myList: readStorage('aniwave_mylist'),
+  continueWatching: readStorage('aniwave_continue'),
   playing: false, progress: 0, progressTimer: null, duration: 1440,
   cache: {}
 };
@@ -34,7 +38,7 @@ let state = {
 /* ---------- Helpers ---------- */
 const img = a => a?.images?.jpg?.large_image_url || a?.images?.jpg?.image_url || 'https://picsum.photos/seed/'+(a?.mal_id||1)+'/400/600';
 const fmtNum = n => n ? (n>=1e6 ? (n/1e6).toFixed(1)+'M' : n>=1e3 ? (n/1e3).toFixed(1)+'K' : n) : '—';
-const esc = s => (s||'').replace(/</g,'&lt;');
+const esc = s => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function saveList(){ localStorage.setItem('aniwave_mylist', JSON.stringify(state.myList)); updateListBadge(); }
 function saveContinue(){ localStorage.setItem('aniwave_continue', JSON.stringify(state.continueWatching)); }
 function updateListBadge(){ $('#myListCount').textContent = state.myList.length; }
@@ -57,10 +61,10 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
 /* ---------- Load pacing (relaxed / much slower) ---------- */
 const PACE = {
-  stepDelay: 2200,      // gap between loading each row (ms)
-  stagger: 400,         // delay added per skeleton when rows reveal
-  browseStagger: 90,    // delay added per card when browse grid reveals
-  minSkeleton: 3000     // every request stays in the skeleton state at least this long
+  stepDelay: 100,      // gap between loading each row (ms)
+  stagger: 35,         // delay added per skeleton when rows reveal
+  browseStagger: 20,    // delay added per card when browse grid reveals
+  minSkeleton: 200     // every request stays in the skeleton state at least this long
 };
 
 /* Resolves after the API call settles OR the slow minimum passes —
@@ -129,7 +133,7 @@ function renderHero(){
   $('#heroTitle').textContent = a.title;
   $('#heroDesc').textContent = a.synopsis || 'No synopsis available.';
   $('#heroBadges').innerHTML = `
-    <span class="badge hot">${state.heroIndex===0?'🔥 #1 Trending':'✨ Featured'}</span>
+    <span class="badge hot">${state.heroIndex===0?'Top rated':'Featured'}</span>
     <span class="badge score">★ ${a.score||'N/A'}</span>
     <span class="badge glass">${a.type||'TV'}</span>
     <span class="badge glass">${a.status||''}</span>`;
@@ -145,7 +149,7 @@ function renderHero(){
   updateHeroListBtn();
 }
 function goHero(i){ state.heroIndex = i; renderHero(); restartHeroTimer(); }
-function heroNav(d){ state.heroIndex = (state.heroIndex + d + state.heroList.length) % state.heroList.length; renderHero(); restartHeroTimer(); }
+function heroNav(d){ if (!state.heroList.length) return; state.heroIndex = (state.heroIndex + d + state.heroList.length) % state.heroList.length; renderHero(); restartHeroTimer(); }
 function restartHeroTimer(){ clearInterval(state.heroTimer); state.heroTimer = setInterval(()=>heroNav(1), 6000); }
 function updateHeroListBtn(){
   const a = state.heroList[state.heroIndex];
@@ -155,7 +159,7 @@ function updateHeroListBtn(){
   $('#heroListText').textContent = inL ? 'In My List' : 'My List';
   $('#heroListBtn').classList.toggle('in-list', inL);
 }
-function playHero(){ const a = state.heroList[state.heroIndex]; if(a) openDetail(a.mal_id, true); }
+function playHero(){ const a = state.heroList[state.heroIndex]; if(a) openDetail(a.mal_id); }
 function toggleHeroList(){ const a = state.heroList[state.heroIndex]; if(a) toggleMyList(a); }
 
 /* ---------- Cards ---------- */
@@ -224,7 +228,7 @@ async function loadAll(){
   $('#seasonLabel').textContent = seasons[Math.floor(now.getMonth()/3)%4] + ' ' + now.getFullYear();
   $('#statAnime').textContent = fmtNum(28000);
 
-  await loadBrowse();
+  await loadBrowse(true);
   renderContinue();
   updateListBadge();
 }
@@ -241,14 +245,14 @@ async function loadBrowse(reset=false){
   $('#loadMoreBtn').disabled = true; $('#loadMoreBtn').textContent = 'Loading...';
 
   const sort = $('#sortSelect').value, type = $('#typeSelect').value;
-  let path = `/anime?limit=24&page=${state.browsePage}&order_by=${sort}&sort=desc&sfw=true`;
+  let path = `/anime?limit=24&page=${state.browsePage}&order_by=${sort}&sort=${sort === 'title' ? 'asc' : 'desc'}&sfw=true`;
   if(state.genre!=='all') path += `&genres=${state.genre}`;
   if(type) path += `&type=${type}`;
   if(state.searchQuery) path += `&q=${encodeURIComponent(state.searchQuery)}`;
 
   const j = await paced(apiFetch(path, false));
   let data = j?.data;
-  if(!data?.length){
+  if(!j){
     // fallback filtering
     let f = FALLBACK;
     if(state.searchQuery) f = f.filter(a=>a.title.toLowerCase().includes(state.searchQuery.toLowerCase()));
@@ -256,7 +260,8 @@ async function loadBrowse(reset=false){
       const gmap = {'1':'Action','2':'Adventure','4':'Comedy','8':'Drama','10':'Fantasy','14':'Horror','22':'Romance','24':'Sci-Fi','30':'Sports','37':'Supernatural','41':'Thriller','46':'Award Winning'};
       f = f.filter(a=>(a.genres||[]).some(g=>g.name===gmap[state.genre]));
     }
-    data = f;
+    if(type) f = f.filter(a => (a.type || '').toLowerCase() === type.toLowerCase());
+    data = state.browsePage === 1 ? f : [];
     state.browseTotal = f.length;
     if(reset) state.browse = data; else state.browse = state.browse.concat(data);
   } else {
@@ -267,7 +272,7 @@ async function loadBrowse(reset=false){
   const cardsHTML = state.browse.map(a=>cardHTML(a)).join('');
   revealStaggered(grid, cardsHTML || '<p style="grid-column:1/-1;color:var(--muted);text-align:center;padding:40px">No results. Try another search or genre.</p>', PACE.browseStagger);
   $('#gridInfo').textContent = `Showing ${state.browse.length} of ${fmtNum(state.browseTotal)} titles`;
-  $('#loadMoreBtn').disabled = false; $('#loadMoreBtn').textContent = 'Load More Anime';
+  $('#loadMoreBtn').disabled = !j?.pagination?.has_next_page; $('#loadMoreBtn').textContent = j?.pagination?.has_next_page ? 'Load More Anime' : 'No more titles';
   $('#browseTitle').textContent = state.searchQuery ? `Results for "${state.searchQuery}"` : 'Browse Anime';
   browseBusy = false;
   if(browseQueuedReset){ browseQueuedReset = false; loadBrowse(true); }
@@ -283,25 +288,29 @@ function filterGenre(g, el){
 
 /* ---------- Search ---------- */
 let searchTimer;
+let searchRequest = 0;
 let detailRequest = 0;
 let browseBusy = false;
 let browseQueuedReset = false;   // guards against out-of-order slow detail loads
 $('#searchInput').addEventListener('input', e=>{
   const q = e.target.value.trim();
+  const request = ++searchRequest;
   $('#searchClear').style.display = q ? 'block' : 'none';
   clearTimeout(searchTimer);
   if(!q){ $('#searchDropdown').style.display='none'; return; }
   searchTimer = setTimeout(async ()=>{
     const j = await paced(apiFetch(`/anime?q=${encodeURIComponent(q)}&limit=6&order_by=members&sort=desc&sfw=true`, false));
+    if (request !== searchRequest || $('#searchInput').value.trim() !== q) return;
     let data = j?.data || FALLBACK.filter(a=>a.title.toLowerCase().includes(q.toLowerCase())).slice(0,6);
     const dd = $('#searchDropdown');
     dd.innerHTML = data.map(a=>`<div class="sd-item" onclick="openDetail(${a.mal_id});document.getElementById('searchDropdown').style.display='none'">
       <img src="${img(a)}" alt=""><div><b>${esc(a.title)}</b><span>★ ${a.score||'—'} · ${a.type||''} · ${a.year||''}</span></div></div>`).join('') || '<div style="padding:14px;color:var(--muted);font-size:13px">No results</div>';
     dd.style.display = 'block';
-  }, 900);
+  }, 300);
 });
 $('#searchInput').addEventListener('keydown', e=>{
   if(e.key==='Enter'){
+    ++searchRequest; clearTimeout(searchTimer);
     state.searchQuery = e.target.value.trim();
     $('#searchDropdown').style.display='none';
     loadBrowse(true);
@@ -309,10 +318,10 @@ $('#searchInput').addEventListener('keydown', e=>{
   }
 });
 $('#searchClear').addEventListener('click', ()=>{
-  $('#searchInput').value=''; state.searchQuery=''; $('#searchClear').style.display='none'; loadBrowse(true);
+  ++searchRequest; clearTimeout(searchTimer); $('#searchInput').value=''; state.searchQuery=''; $('#searchClear').style.display='none'; $('#searchDropdown').style.display='none'; loadBrowse(true);
 });
 document.addEventListener('click', e=>{
-  if(!e.target.closest('#searchBox')) $('#searchDropdown').style.display='none';
+  if(!e.target.closest('#searchBox')) { ++searchRequest; clearTimeout(searchTimer); $('#searchDropdown').style.display='none'; }
 });
 
 /* ---------- Detail ---------- */
@@ -329,10 +338,12 @@ async function openDetail(id, autoplay=false){
   if(!a){
     const j = await paced(apiFetch('/anime/'+id));
     if(requestId !== detailRequest){ return; }   // user opened another title meanwhile
-    a = j?.data || FALLBACK.find(x=>x.mal_id===id) || FALLBACK[0];
+    a = j?.data || FALLBACK.find(x=>x.mal_id===id);
+    if(!a){ closeDetail(); showToast('Details are unavailable. Please try again.', 'error'); return; }
   }
   if(requestId !== detailRequest){ return; }
   state.current = a;
+  state.currentEps = [];
 
   $('#modalBackdrop').src = img(a);
   $('#modalPoster').src = img(a);
@@ -369,22 +380,23 @@ async function openDetail(id, autoplay=false){
   };
 
   // Episodes
-  await sleep(1100);
-  const epsJ = await paced(apiFetch(`/anime/${id}/episodes?limit=100`), 2000);
+  await sleep(100);
+  const epsJ = await paced(apiFetch(`/anime/${id}/episodes?limit=100`), 200);
   if(requestId !== detailRequest){ return; }
   let eps = epsJ?.data;
   if(!eps?.length){
     const total = Math.min(a.episodes||12, 24);
     eps = Array.from({length:total},(_,i)=>({mal_id:i+1, episode:i+1, title:'Episode '+(i+1), aired:a.aired?.from||null}));
   }
+  eps = eps.map(ep => ({...ep, episode: ep.episode || ep.mal_id}));
   state.currentEps = eps;
   $('#epCount').textContent = `(${eps.length} episodes)`;
   $('#episodesList').innerHTML = eps.map(ep=>`<button class="ep-btn" onclick="openPlayer(state.current, ${ep.episode})">
     <span class="ep-num">${ep.episode}</span><span><b>Ep ${ep.episode}</b><small>${esc(ep.title||'')}</small></span></button>`).join('');
 
   // Related
-  await sleep(1100);
-  const recJ = await paced(apiFetch(`/anime/${id}/recommendations?limit=8`), 2000);
+  await sleep(100);
+  const recJ = await paced(apiFetch(`/anime/${id}/recommendations?limit=8`), 200);
   if(requestId !== detailRequest){ return; }
   let related = recJ?.data?.map(r=>r.entry) || FALLBACK.filter(x=>x.mal_id!==id).slice(0,8);
   $('#relatedRow').innerHTML = related.map(r=>cardHTML({mal_id:r.mal_id, title:r.title, images:{jpg:{large_image_url:r.images?.jpg?.image_url||''}}, score:r.score||'', type:'', year:'', genres:[]})).join('');
@@ -447,11 +459,10 @@ function openPlayer(a, ep=1){
   $('#playerStage').classList.remove('playing');
   $('#playerCenter').style.display='flex';
   $('#bigPlayBtn').textContent = '▶';
-  $('#playerHint').textContent = 'Click play to start streaming';
+  $('#playerHint').textContent = 'Preview only — no episode video available';
   renderPlayerEps();
   updatePlayerUI();
-  // auto start after short delay for demo feel
-  setTimeout(()=>{ if($('#playerOverlay').style.display!=='none') togglePlay(true); }, 1800);
+  // This is a progress preview, not a streaming source.
 }
 function renderPlayerEps(){
   const eps = state.currentEps.length ? state.currentEps : Array.from({length:Math.min(state.current?.episodes||12,24)},(_,i)=>({episode:i+1,title:'Episode '+(i+1)}));
@@ -467,7 +478,7 @@ function togglePlay(force){
   $('#playerCenter').style.display = state.playing ? 'none' : 'flex';
   $('#bigPlayBtn').textContent = state.playing ? '❚❚' : '▶';
   $('#playPauseBtn').textContent = state.playing ? '❚❚' : '▶';
-  $('#playerHint').textContent = state.playing ? 'Now Streaming in HD' : 'Paused';
+  $('#playerHint').textContent = state.playing ? 'Preview in progress' : 'Paused';
   clearInterval(state.progressTimer);
   if(state.playing){
     state.progressTimer = setInterval(()=>{
@@ -487,7 +498,7 @@ function updatePlayerUI(){
 }
 function seek(e){
   const r = e.currentTarget.getBoundingClientRect();
-  const ratio = (e.clientX - r.left)/r.width;
+  const ratio = Math.max(0, Math.min(1, (e.clientX - r.left)/r.width));
   state.progress = Math.floor(ratio*state.duration);
   updatePlayerUI();
 }
@@ -497,7 +508,7 @@ function toggleFullscreen(){
   if(document.fullscreenElement) document.exitFullscreen();
   else el.requestFullscreen?.();
 }
-function closePlayer(){ togglePlay(false); clearInterval(state.progressTimer); $('#playerOverlay').style.display='none'; document.body.style.overflow=''; saveProgress(); }
+function closePlayer(){ if(state.playing) togglePlay(); clearInterval(state.progressTimer); $('#playerOverlay').style.display='none'; document.body.style.overflow=$('#detailModal').style.display !== 'none' ? 'hidden' : ''; saveProgress(); }
 
 /* ---------- Keyboard ---------- */
 document.addEventListener('keydown', e=>{
@@ -517,4 +528,4 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catc
 
 /* ---------- Init ---------- */
 loadAll();
-setInterval(()=>{ if(!document.hidden) loadAll(); }, 5*60*1000); // refresh every 5 min
+// Data is refreshed on demand so an active browse session is not interrupted.

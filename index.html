@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>AniWave — Stream Anime Anywhere</title>
-<meta name="description" content="AniWave — Your ultimate anime streaming platform. Watch trending, popular and seasonal anime in HD.">
+<title>AniWave — Discover Anime</title>
+<meta name="description" content="Discover trending, popular and seasonal anime with AniWave.">
 <meta name="theme-color" content="#0a0a14">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0%25' stop-color='%23ff2e63'/><stop offset='100%25' stop-color='%238b5cf6'/></linearGradient></defs><rect width='100' height='100' rx='22' fill='url(%23g)'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial Black'>A</text></svg>">
@@ -24,7 +24,7 @@
     <a href="#" class="logo" onclick="goHome(event)">
       <span class="logo-mark">A</span>
       <span class="logo-text">Ani<em>Wave</em></span>
-      <span class="logo-badge">HD</span>
+
     </a>
 
     <nav class="nav-links" id="navLinks">
@@ -42,11 +42,11 @@
         <button id="searchClear" class="search-clear" style="display:none">✕</button>
         <div id="searchDropdown" class="search-dropdown" style="display:none"></div>
       </div>
-      <button class="icon-btn" id="notifBtn" onclick="showToast('🔔 3 new episodes available for your list!','info')">
+      <button class="icon-btn" id="notifBtn" onclick="showToast('Notifications are not available yet','info')">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
         <span class="dot"></span>
       </button>
-      <button class="avatar-btn" onclick="showToast('👤 Signed in as Guest — Premium unlocked!','success')">
+      <button class="avatar-btn" onclick="showToast('Browsing as guest','info')">
         <img src="https://i.pravatar.cc/64?img=12" alt="avatar">
       </button>
       <button class="menu-btn" id="menuBtn" onclick="toggleMobileMenu()">☰</button>
@@ -67,18 +67,19 @@
   <div class="hero-gradient"></div>
   <div class="hero-content">
     <div class="hero-left">
+      <div class="hero-eyebrow"><span></span> THE ANIME EDIT <b> / </b> FEATURED</div>
       <div class="hero-badges" id="heroBadges"></div>
       <h1 class="hero-title" id="heroTitle">Loading...</h1>
       <div class="hero-meta" id="heroMeta"></div>
       <p class="hero-desc" id="heroDesc"></p>
       <div class="hero-actions">
         <button class="btn-play" id="heroPlayBtn" onclick="playHero()">
-          <span class="play-icon">▶</span> Watch Now
+          <span class="play-icon">▶</span> Explore title
         </button>
         <button class="btn-glass" id="heroListBtn" onclick="toggleHeroList()">
           <span id="heroListIcon">＋</span> <span id="heroListText">My List</span>
         </button>
-        <button class="btn-glass icon-only" onclick="showToast('ℹ️ More info coming in detail view','info')">ⓘ</button>
+        <button class="btn-glass icon-only" onclick="playHero()" aria-label="More information">ⓘ</button>
       </div>
       <div class="hero-stats" id="heroStats"></div>
     </div>
@@ -97,6 +98,7 @@
 <!-- GENRE BAR -->
 <div class="genre-bar-wrap">
   <div class="genre-bar" id="genreBar">
+    <span class="genre-label">EXPLORE BY GENRE</span>
     <button class="genre-chip active" data-genre="all" onclick="filterGenre('all',this)">All</button>
     <button class="genre-chip" data-genre="1" onclick="filterGenre('1',this)">Action</button>
     <button class="genre-chip" data-genre="2" onclick="filterGenre('2',this)">Adventure</button>
@@ -117,7 +119,7 @@
   <!-- Continue Watching -->
   <section class="section" id="continueSection" style="display:none">
     <div class="section-head">
-      <h2><span class="section-icon">⏯️</span> Continue Watching</h2>
+      <h2><span class="section-icon">⏯️</span> Continue Previewing</h2>
       <button class="link-btn" onclick="clearContinue()">Clear all</button>
     </div>
     <div class="row-scroll" id="continueRow"></div>
@@ -126,7 +128,7 @@
   <!-- Trending -->
   <section class="section" id="trending">
     <div class="section-head">
-      <h2><span class="section-icon fire">🔥</span> Trending Now</h2>
+      <div class="section-heading"><span class="section-kicker">THE COMMUNITY PICKS</span><h2>Trending now</h2><p>The titles everyone is talking about.</p></div>
       <div class="section-nav">
         <button onclick="scrollRow('trendingRow',-1)">‹</button>
         <button onclick="scrollRow('trendingRow',1)">›</button>
@@ -138,7 +140,7 @@
   <!-- Seasonal -->
   <section class="section" id="seasonal">
     <div class="section-head">
-      <h2><span class="section-icon">🌸</span> This Season</h2>
+      <div class="section-heading"><span class="section-kicker">FRESH FROM JAPAN</span><h2>This season</h2><p>Discover what’s new and noteworthy.</p></div>
       <span class="section-sub" id="seasonLabel"></span>
       <div class="section-nav">
         <button onclick="scrollRow('seasonalRow',-1)">‹</button>
@@ -151,7 +153,7 @@
   <!-- Top Airing / Popular -->
   <section class="section" id="topAiring">
     <div class="section-head">
-      <h2><span class="section-icon">📺</span> Top Airing</h2>
+      <div class="section-heading"><span class="section-kicker">ON THE RADAR</span><h2>Top airing</h2><p>Keep up with the series airing right now.</p></div>
       <div class="section-nav">
         <button onclick="scrollRow('airingRow',-1)">‹</button>
         <button onclick="scrollRow('airingRow',1)">›</button>
@@ -163,7 +165,7 @@
   <!-- Browse Grid -->
   <section class="section" id="browse">
     <div class="section-head wrap">
-      <h2><span class="section-icon">🎬</span> <span id="browseTitle">Browse Anime</span></h2>
+      <div class="section-heading"><span class="section-kicker">FIND YOUR NEXT FAVORITE</span><h2 id="browseTitle">Browse Anime</h2><p>Explore the catalogue, your way.</p></div>
       <div class="browse-controls">
         <select id="sortSelect" onchange="applySort()">
           <option value="members">Most Popular</option>
@@ -192,9 +194,9 @@
   <!-- Stats Banner -->
   <section class="stats-banner">
     <div class="stat"><strong id="statAnime">0</strong><span>Anime Titles</span></div>
-    <div class="stat"><strong>4K</strong><span>Ultra HD</span></div>
-    <div class="stat"><strong>Sub + Dub</strong><span>Multi-Language</span></div>
-    <div class="stat"><strong>24/7</strong><span>New Episodes</span></div>
+    <div class="stat"><strong>Seasonal</strong><span>Fresh discoveries</span></div>
+    <div class="stat"><strong>My List</strong><span>Save your favorites</span></div>
+    <div class="stat"><strong>Jikan</strong><span>Anime information</span></div>
   </section>
 </main>
 
@@ -202,13 +204,8 @@
   <div class="footer-inner">
     <div class="footer-brand">
       <div class="logo"><span class="logo-mark">A</span><span class="logo-text">Ani<em>Wave</em></span></div>
-      <p>Stream thousands of anime series and movies in HD. Subbed & dubbed, simulcast same day as Japan.</p>
-      <div class="footer-socials">
-        <a href="#" onclick="showToast('🐦 Follow @AniWave on X','info');return false">𝕏</a>
-        <a href="#" onclick="showToast('📸 Follow @aniwave on Instagram','info');return false">◎</a>
-        <a href="#" onclick="showToast('▶️ Subscribe on YouTube','info');return false">▶</a>
-        <a href="#" onclick="showToast('💬 Join our Discord community','info');return false">💬</a>
-      </div>
+      <p>Discover anime, explore episode information and keep track of your favorites. Episode previews are simulated; video streaming is not available.</p>
+
     </div>
     <div class="footer-links">
       <h4>Browse</h4>
@@ -232,11 +229,11 @@
 
 <!-- MOBILE BOTTOM NAV (App feel) -->
 <nav class="bottom-nav">
-  <a href="#" class="active" onclick="setNav('home',event)"><span>🏠</span>Home</a>
-  <a href="#browse" onclick="setNav('browse',event)"><span>🔍</span>Browse</a>
-  <a href="#" onclick="focusSearch(event)"><span>🔎</span>Search</a>
-  <a href="#" onclick="openMyList(event)"><span>❤️</span>My List</a>
-  <a href="#" onclick="showToast('👤 Profile — Guest User','info')"><span>👤</span>Profile</a>
+  <a href="#" class="active" onclick="setNav('home',event)"><span>⌂</span>Home</a>
+  <a href="#browse" onclick="setNav('browse',event)"><span>▦</span>Browse</a>
+  <a href="#" onclick="focusSearch(event)"><span>⌕</span>Search</a>
+  <a href="#" onclick="openMyList(event)"><span>♡</span>My List</a>
+  <a href="#" onclick="showToast('👤 Profile — Guest User','info')"><span>○</span>Profile</a>
 </nav>
 
 <!-- DETAIL MODAL -->
@@ -254,9 +251,9 @@
           <p class="modal-jp" id="modalJp"></p>
           <div class="modal-meta" id="modalMeta"></div>
           <div class="modal-actions">
-            <button class="btn-play" id="modalPlayBtn">▶ Watch Now</button>
+            <button class="btn-play" id="modalPlayBtn">▶ Episode preview</button>
             <button class="btn-glass" id="modalListBtn">＋ My List</button>
-            <button class="btn-glass" id="modalTrailerBtn">🎬 Trailer</button>
+            <button class="btn-glass" id="modalTrailerBtn">▷ Trailer</button>
           </div>
         </div>
       </div>
@@ -289,13 +286,13 @@
       <h3 id="playerTitle"></h3>
       <span id="playerEpLabel"></span>
     </div>
-    <span class="player-quality">1080p HD</span>
+    <span class="player-quality">Preview only</span>
   </div>
   <div class="player-stage" id="playerStage">
     <img id="playerBackdrop" src="" alt="">
     <div class="player-center" id="playerCenter">
       <button class="big-play" id="bigPlayBtn" onclick="togglePlay()">▶</button>
-      <p id="playerHint">Click play to start streaming</p>
+      <p id="playerHint">Preview only — no episode video available</p>
     </div>
     <div class="player-controls" id="playerControls">
       <div class="progress-wrap" onclick="seek(event)">
@@ -330,7 +327,7 @@
 <div class="drawer-overlay" id="drawerOverlay" style="display:none" onclick="if(event.target===this)closeMyList()">
   <div class="drawer">
     <div class="drawer-head">
-      <h3>❤️ My List</h3>
+      <h3>My List</h3>
       <button class="modal-close" onclick="closeMyList()">✕</button>
     </div>
     <div class="drawer-body" id="myListBody"></div>
