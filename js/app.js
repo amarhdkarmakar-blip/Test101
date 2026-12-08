@@ -758,7 +758,9 @@ window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); deferred
 function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); deferredPrompt.userChoice.then(()=>{ deferredPrompt=null; $('#installBanner').style.display='none'; }); } else showToast('📱 Use browser menu → Add to Home Screen','info'); }
 try {
   if('serviceWorker' in navigator && navigator.serviceWorker?.register){
-    navigator.serviceWorker.register('sw.js').catch(()=>{});
+    navigator.serviceWorker.register('sw.js')
+      .then(reg => { reg.update().catch(()=>{}); })  // force an update check so fixes reach returning users promptly
+      .catch(()=>{});
   }
 } catch(e){ /* service workers are optional — never block startup */ }
 
