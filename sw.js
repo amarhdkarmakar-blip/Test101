@@ -1,4 +1,4 @@
-const CACHE = 'aniwave-v9';
+const CACHE = 'aniwave-v10';
 const ASSETS = ['./', './index.html', './css/style.css', './js/api.js', './js/app.js', './js/quotes.js', './manifest.json'];
 self.addEventListener('install', e => {
   // Cache each asset independently: one failed fetch must not abort the
@@ -15,7 +15,11 @@ self.addEventListener('fetch', e => {
   // API responses are never cached by the SW: the app fetches them live
   // (js/api.js handles in-memory caching + throttling + offline fallback;
   //  js/quotes.js caches Animechan quotes in localStorage with a TTL).
-  if (e.request.url.includes('api.jikan.moe') || e.request.url.includes('api.animechan.io')) {
+  // YouTube (iframe_api script + trailer embeds) also bypasses the SW
+  // entirely — routing embeds through the cache-first handler breaks
+  // trailer playback.
+  if (e.request.url.includes('api.jikan.moe') || e.request.url.includes('api.animechan.io') ||
+      e.request.url.includes('youtube.com') || e.request.url.includes('youtube-nocookie.com')) {
     e.respondWith(fetch(e.request));
     return;
   }
