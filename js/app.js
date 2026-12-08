@@ -55,6 +55,41 @@ async function apiFetch(path, useCache=true){
 }
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
+/* ---------- Load pacing (relaxed / much slower) ---------- */
+const PACE = {
+  stepDelay: 2200,      // gap between loading each row (ms)
+  stagger: 400,         // delay added per skeleton when rows reveal
+  browseStagger: 90,    // delay added per card when browse grid reveals
+  minSkeleton: 3000     // every request stays in the skeleton state at least this long
+};
+
+/* Resolves after the API call settles OR the slow minimum passes —
+   whichever comes LAST, so the UI visibly takes its time. */
+async function paced(promise, min = PACE.minSkeleton){
+  const started = Date.now();
+  let result;
+  try { result = await promise; }
+  finally {
+    const remaining = min - (Date.now() - started);
+    if(remaining > 0) await sleep(remaining);
+  }
+  return result;
+}
+
+/* Inserts already-built HTML a few hundred ms apart with a fade-in,
+   so rows and grids fill in progressively instead of snapping in. */
+function revealStaggered(el, html, step){
+  const tmp = document.createElement('div');
+  tmp.innerHTML = html;
+  const items = [...tmp.children];
+  el.innerHTML = '';
+  items.forEach((node, i) => {
+    node.classList.add('reveal');
+    node.style.animationDelay = (i * step) + 'ms';
+    el.appendChild(node);
+  });
+}
+
 /* ---------- Toast ---------- */
 function showToast(msg, type='info'){
   const t = document.createElement('div');
@@ -152,15 +187,14 @@ function scrollRow(id, dir){ document.getElementById(id).scrollBy({left: dir*600
 
 /* ---------- Loading data ---------- */
 async function loadAll(){
-  $('#trendingRow').innerHTML = skeletonRow();
-  $('#seasonalRow').innerHTML = skeletonRow();
-  $('#airingRow').innerHTML = skeletonRow();
+  const rows = ['#trendingRow', '#seasonalRow', '#airingRow'];
+  rows.forEach(r => $(r).innerHTML = skeletonRow());
   $('#browseGrid').innerHTML = Array.from({length:12},()=>'<div class="skeleton"></div>').join('');
 
   const [top, airing, seasonal] = await Promise.all([
-    apiFetch('/top/anime?limit=10'),
-    apiFetch('/top/anime?filter=airing&limit=10'),
-    apiFetch('/seasons/now?limit=10')
+    paced(apiFetch('/top/anime?limit=10')),
+    paced(apiFetch('/top/anime?filter=airing&limit=10')),
+    paced(apiFetch('/seasons/now?limit=10'))
   ]);
 
   const topList = top?.data?.length ? top.data : FALLBACK;
@@ -170,9 +204,20 @@ async function loadAll(){
   state.heroList = topList.slice(0,5);
   renderHero(); restartHeroTimer();
 
-  renderRow('trendingRow', topList, true);
-  renderRow('seasonalRow', seaList);
-  renderRow('airingRow', airList);
+  // rows reveal one at a time, and each fills card-by-card
+  const rowData = [
+    ['trendingRow', topList, true],
+    ['seasonalRow', seaList, false],
+    ['airingRow', airList, false]
+  ];
+  for(const [id, list, ranked] of rowData){
+    const el = document.getElementById(id);
+    let html;
+    if(!list?.length) html = '<p style="color:var(--muted);padding:20px">No anime found.</p>';
+    else html = list.map((a,i)=>cardHTML(a, ranked?i+1:null)).join('');
+    revealStaggered(el, html, PACE.stagger);
+    await sleep(PACE.stepDelay);
+  }
 
   const now = new Date();
   const seasons = ['Winter','Spring','Summer','Fall'];
@@ -185,6 +230,11 @@ async function loadAll(){
 }
 
 async function loadBrowse(reset=false){
+  if(browseBusy){                // slow loads can overlap — queue one re-run instead of stacking
+    if(reset) browseQueuedReset = true;
+    return;
+  }
+  browseBusy = true;
   if(reset){ state.browsePage = 1; state.browse = []; }
   const grid = $('#browseGrid');
   if(reset) grid.innerHTML = Array.from({length:12},()=>'<div class="skeleton"></div>').join('');
@@ -196,7 +246,7 @@ async function loadBrowse(reset=false){
   if(type) path += `&type=${type}`;
   if(state.searchQuery) path += `&q=${encodeURIComponent(state.searchQuery)}`;
 
-  const j = await apiFetch(path, false);
+  const j = await paced(apiFetch(path, false));
   let data = j?.data;
   if(!data?.length){
     // fallback filtering
@@ -214,12 +264,15 @@ async function loadBrowse(reset=false){
     state.browse = state.browse.concat(data);
   }
 
-  grid.innerHTML = state.browse.map(a=>cardHTML(a)).join('') || '<p style="grid-column:1/-1;color:var(--muted);text-align:center;padding:40px">No results. Try another search or genre.</p>';
+  const cardsHTML = state.browse.map(a=>cardHTML(a)).join('');
+  revealStaggered(grid, cardsHTML || '<p style="grid-column:1/-1;color:var(--muted);text-align:center;padding:40px">No results. Try another search or genre.</p>', PACE.browseStagger);
   $('#gridInfo').textContent = `Showing ${state.browse.length} of ${fmtNum(state.browseTotal)} titles`;
   $('#loadMoreBtn').disabled = false; $('#loadMoreBtn').textContent = 'Load More Anime';
   $('#browseTitle').textContent = state.searchQuery ? `Results for "${state.searchQuery}"` : 'Browse Anime';
+  browseBusy = false;
+  if(browseQueuedReset){ browseQueuedReset = false; loadBrowse(true); }
 }
-function loadMore(){ state.browsePage++; loadBrowse(); }
+function loadMore(){ if(browseBusy) return; state.browsePage++; loadBrowse(); }
 function applySort(){ loadBrowse(true); }
 function filterGenre(g, el){
   state.genre = g;
@@ -230,19 +283,22 @@ function filterGenre(g, el){
 
 /* ---------- Search ---------- */
 let searchTimer;
+let detailRequest = 0;
+let browseBusy = false;
+let browseQueuedReset = false;   // guards against out-of-order slow detail loads
 $('#searchInput').addEventListener('input', e=>{
   const q = e.target.value.trim();
   $('#searchClear').style.display = q ? 'block' : 'none';
   clearTimeout(searchTimer);
   if(!q){ $('#searchDropdown').style.display='none'; return; }
   searchTimer = setTimeout(async ()=>{
-    const j = await apiFetch(`/anime?q=${encodeURIComponent(q)}&limit=6&order_by=members&sort=desc&sfw=true`, false);
+    const j = await paced(apiFetch(`/anime?q=${encodeURIComponent(q)}&limit=6&order_by=members&sort=desc&sfw=true`, false));
     let data = j?.data || FALLBACK.filter(a=>a.title.toLowerCase().includes(q.toLowerCase())).slice(0,6);
     const dd = $('#searchDropdown');
     dd.innerHTML = data.map(a=>`<div class="sd-item" onclick="openDetail(${a.mal_id});document.getElementById('searchDropdown').style.display='none'">
       <img src="${img(a)}" alt=""><div><b>${esc(a.title)}</b><span>★ ${a.score||'—'} · ${a.type||''} · ${a.year||''}</span></div></div>`).join('') || '<div style="padding:14px;color:var(--muted);font-size:13px">No results</div>';
     dd.style.display = 'block';
-  }, 350);
+  }, 900);
 });
 $('#searchInput').addEventListener('keydown', e=>{
   if(e.key==='Enter'){
@@ -268,11 +324,14 @@ async function openDetail(id, autoplay=false){
   $('#modalSynopsis').textContent = 'Loading details...';
   $('#episodesList').innerHTML = '<div class="skeleton" style="height:44px"></div>'.repeat(4);
 
+  const requestId = ++detailRequest;
   let a = state.cache['/anime/'+id]?.data;
   if(!a){
-    const j = await apiFetch('/anime/'+id);
+    const j = await paced(apiFetch('/anime/'+id));
+    if(requestId !== detailRequest){ return; }   // user opened another title meanwhile
     a = j?.data || FALLBACK.find(x=>x.mal_id===id) || FALLBACK[0];
   }
+  if(requestId !== detailRequest){ return; }
   state.current = a;
 
   $('#modalBackdrop').src = img(a);
@@ -310,7 +369,9 @@ async function openDetail(id, autoplay=false){
   };
 
   // Episodes
-  const epsJ = await apiFetch(`/anime/${id}/episodes?limit=100`);
+  await sleep(1100);
+  const epsJ = await paced(apiFetch(`/anime/${id}/episodes?limit=100`), 2000);
+  if(requestId !== detailRequest){ return; }
   let eps = epsJ?.data;
   if(!eps?.length){
     const total = Math.min(a.episodes||12, 24);
@@ -322,13 +383,15 @@ async function openDetail(id, autoplay=false){
     <span class="ep-num">${ep.episode}</span><span><b>Ep ${ep.episode}</b><small>${esc(ep.title||'')}</small></span></button>`).join('');
 
   // Related
-  const recJ = await apiFetch(`/anime/${id}/recommendations?limit=8`);
+  await sleep(1100);
+  const recJ = await paced(apiFetch(`/anime/${id}/recommendations?limit=8`), 2000);
+  if(requestId !== detailRequest){ return; }
   let related = recJ?.data?.map(r=>r.entry) || FALLBACK.filter(x=>x.mal_id!==id).slice(0,8);
   $('#relatedRow').innerHTML = related.map(r=>cardHTML({mal_id:r.mal_id, title:r.title, images:{jpg:{large_image_url:r.images?.jpg?.image_url||''}}, score:r.score||'', type:'', year:'', genres:[]})).join('');
 
-  if(autoplay) setTimeout(()=>openPlayer(a,1), 400);
+  if(autoplay) setTimeout(()=>openPlayer(a,1), 900);
 }
-function closeDetail(){ $('#detailModal').style.display='none'; document.body.style.overflow=''; }
+function closeDetail(){ detailRequest++; $('#detailModal').style.display='none'; document.body.style.overflow=''; }
 
 /* ---------- My List ---------- */
 function toggleMyList(a){
@@ -364,7 +427,7 @@ function renderContinue(){
 }
 function clearContinue(){ state.continueWatching=[]; saveContinue(); renderContinue(); showToast('Continue watching cleared','info'); }
 function saveProgress(){
-  if(!state.current) return;
+  if(!state.current || !state.current.mal_id) return;
   const pct = Math.round(state.progress/state.duration*100);
   const existing = state.continueWatching.find(x=>x.mal_id===state.current.mal_id);
   const entry = {mal_id:state.current.mal_id, title:state.current.title, image:img(state.current), ep:state.currentEp, progress:Math.max(pct,5)};
@@ -388,7 +451,7 @@ function openPlayer(a, ep=1){
   renderPlayerEps();
   updatePlayerUI();
   // auto start after short delay for demo feel
-  setTimeout(()=>{ if($('#playerOverlay').style.display!=='none') togglePlay(true); }, 600);
+  setTimeout(()=>{ if($('#playerOverlay').style.display!=='none') togglePlay(true); }, 1800);
 }
 function renderPlayerEps(){
   const eps = state.currentEps.length ? state.currentEps : Array.from({length:Math.min(state.current?.episodes||12,24)},(_,i)=>({episode:i+1,title:'Episode '+(i+1)}));
