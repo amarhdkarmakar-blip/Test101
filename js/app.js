@@ -509,6 +509,8 @@ function saveProgress(){
 let ytPlayer = null;                 // YouTube IFrame player instance
 const ytReadyQueue = [];             // callbacks waiting for the IFrame API
 let ytApiLoading = false;
+let playerGen = 0;                   // increments per openPlayer — stale timers check it
+let ytGotState = false;              // set on the first onStateChange of the current player
 
 function loadYTApi(){
   if(window.YT && window.YT.Player) return;
@@ -517,6 +519,8 @@ function loadYTApi(){
   const s = document.createElement('script');
   s.id = 'ytApiScript';
   s.src = 'https://www.youtube.com/iframe_api';
+  // If the script fails (offline / blocked), allow a later open to retry.
+  s.onerror = () => { ytApiLoading = false; s.remove(); };
   document.head.appendChild(s);
 }
 window.onYouTubeIframeAPIReady = () => {
@@ -539,8 +543,10 @@ function destroyVideo(){
 function setupPlayerVideo(a){
   const id = a?.trailer?.youtube_id;
   if(!id) return false;
+  const gen = playerGen;
   const stage = $('#playerStage');
   destroyVideo();
+  ytGotState = false;
   const frame = document.createElement('iframe');
   frame.id = 'ytVideo';
   frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
@@ -551,6 +557,7 @@ function setupPlayerVideo(a){
   $('#playerBackdrop').style.display = 'none';
   $('#playerCenter').style.pointerEvents = 'none';
   ytReady(() => {
+    if(gen !== playerGen) return;   // user closed / switched title meanwhile
     ytPlayer = new window.YT.Player('ytVideo', {
       videoId: id,
       playerVars: { autoplay: 1, rel: 0, modestbranding: 1, enablejsapi: 1, playsinline: 1, start: 0 },
@@ -559,19 +566,26 @@ function setupPlayerVideo(a){
   });
   // If the API never loads (offline / blocked), fall back to the preview.
   setTimeout(() => {
-    if(!ytPlayer){ fallbackToSimulated('Video unavailable — preview mode'); }
+    if(gen === playerGen && !ytPlayer){ fallbackToSimulated('Video unavailable — playing preview'); }
   }, 4000);
+  // If the player loads but never reports any state (stuck buffer,
+  // blocked autoplay, dead embed), fall back instead of hanging.
+  setTimeout(() => {
+    if(gen === playerGen && ytPlayer && !ytGotState){ fallbackToSimulated('Trailer could not start — playing preview'); }
+  }, 10000);
   return true;
 }
 
 function fallbackToSimulated(reason){
-  if(ytPlayer) return;
-  destroyVideo();
+  destroyVideo();   // destroys any stuck player and removes the iframe
   $('#playerQuality').textContent = 'Preview only';
   $('#playerBackdrop').style.display = '';
   $('#playerBackdrop').src = img(state.current);
   $('#playerCenter').style.pointerEvents = '';
   $('#playerHint').textContent = reason || 'Preview only — no video available';
+  // Auto-start the simulated preview so playback visibly runs without
+  // requiring a second click.
+  if($('#playerOverlay').style.display !== 'none') startSim();
 }
 
 function onVideoReady(){
@@ -585,6 +599,7 @@ function onVideoReady(){
 }
 function onVideoState(e){
   if(!ytPlayer) return;
+  ytGotState = true;
   const st = e.data;
   if(st === window.YT.PlayerState.PLAYING){
     state.playing = true;
@@ -602,18 +617,18 @@ function onVideoState(e){
     state.playing = false;
     clearInterval(state.progressTimer);
     saveProgress();
+    $('#playerCenter').style.display = 'flex';
+    $('#bigPlayBtn').textContent = '▶'; $('#playPauseBtn').textContent = '▶';
+    $('#playerHint').textContent = 'Trailer finished — tap play to replay';
     showToast('✅ Trailer finished!','success');
   }
   updatePlayerUI();
 }
 function onVideoError(e){
-  // 100/101/150: video unavailable or embedding restricted.
-  if(e && (e.data === 100 || e.data === 101 || e.data === 150)){
-    if(ytPlayer){ try { ytPlayer.destroy(); } catch(err){} ytPlayer = null; }
-    const f = document.getElementById('ytVideo'); if(f) f.remove();
-    fallbackToSimulated('Trailer unavailable — preview mode');
-    startSim();
-  }
+  // Any trailer error (100/101/150 unavailable or embedding-restricted,
+  // 5 player error, …) falls back to the simulated preview so playback
+  // always continues instead of hanging on a dead player.
+  fallbackToSimulated('Trailer unavailable — playing preview');
 }
 function onVideoProgress(){
   if(!ytPlayer) return;
@@ -628,6 +643,7 @@ function onVideoProgress(){
 }
 
 function openPlayer(a, ep=1){
+  playerGen++;   // invalidate timers from any previous player session
   state.current = a; state.currentEp = ep;
   state.progress = 0; state.playing = false;
   clearInterval(state.progressTimer);
