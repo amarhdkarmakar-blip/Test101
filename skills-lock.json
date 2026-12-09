@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "api-anything": {
+      "commit": "4b5c5ffd2bb6ec066dfa97cf5047fa8051f1f60a",
+      "computedHash": "875569ee41453a544c61a8ec2d0b556bbe37569544c302babcaa7f7ff8347c5e",
+      "skillPath": "skills/api-anything/SKILL.md",
+      "source": "goodnight000/api-anything",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
